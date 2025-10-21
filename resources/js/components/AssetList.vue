@@ -7,6 +7,30 @@
             </a>
         </div>
 
+        <!-- 搜索框 -->
+        <div class="mb-6">
+            <div class="relative">
+                <input 
+                    v-model="searchQuery" 
+                    @input="onSearchInput"
+                    type="text" 
+                    placeholder="搜索资产名称、用途、备注、供应商或IP地址..." 
+                    class="w-full px-4 py-3 pl-12 pr-4 text-gray-700 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3">
+                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </div>
+                <div v-if="searchQuery" class="absolute inset-y-0 right-0 flex items-center pr-3">
+                    <button @click="clearSearch" class="text-gray-400 hover:text-gray-600">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- 加载状态 -->
         <div v-if="loading" class="text-center py-8">
             <p class="text-gray-600">加载中...</p>
@@ -205,8 +229,8 @@
                         <div class="space-y-3">
                             <div class="flex items-center justify-between">
                                 <span class="text-sm text-gray-600">到期时间:</span>
-                                <span class="text-sm font-medium" :class="getDaysUntilDueClass(getDaysUntilDue(asset.subscription.next_due_date))">
-                                    {{ formatDate(asset.subscription.next_due_date) }}
+                                <span class="text-sm font-medium" :class="getDueDateClass(asset.subscription)">
+                                    {{ formatDueDate(asset.subscription) }}
                                 </span>
                             </div>
                             <div class="flex items-center justify-between">
@@ -224,6 +248,43 @@
                     </div>
                 </div>
             </div>
+
+            <!-- 分页 -->
+            <div v-if="pagination.last_page > 1" class="mt-8 flex justify-center">
+                <nav class="flex items-center space-x-2">
+                    <button 
+                        @click="changePage(pagination.current_page - 1)"
+                        :disabled="pagination.current_page <= 1"
+                        class="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        上一页
+                    </button>
+                    
+                    <div class="flex space-x-1">
+                        <button 
+                            v-for="page in getPageNumbers()" 
+                            :key="page"
+                            @click="changePage(page)"
+                            :class="page === pagination.current_page ? 'bg-blue-500 text-white' : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50'"
+                            class="px-3 py-2 text-sm font-medium rounded-md">
+                            {{ page }}
+                        </button>
+                    </div>
+                    
+                    <button 
+                        @click="changePage(pagination.current_page + 1)"
+                        :disabled="pagination.current_page >= pagination.last_page"
+                        class="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        下一页
+                    </button>
+                </nav>
+            </div>
+
+            <!-- 分页信息 -->
+            <div v-if="pagination.total > 0" class="mt-4 text-center text-sm text-gray-600">
+                显示第 {{ (pagination.current_page - 1) * pagination.per_page + 1 }} - 
+                {{ Math.min(pagination.current_page * pagination.per_page, pagination.total) }} 条，
+                共 {{ pagination.total }} 条记录
+            </div>
         </div>
     </div>
 </template>
@@ -235,20 +296,43 @@ export default {
         return {
             assets: [],
             loading: false,
-            errorMessage: ''
+            errorMessage: '',
+            searchQuery: '',
+            searchTimeout: null,
+            pagination: {
+                current_page: 1,
+                last_page: 1,
+                per_page: 10,
+                total: 0
+            }
         }
     },
     mounted() {
         this.loadAssets();
     },
     methods: {
-        async loadAssets() {
+        async loadAssets(page = 1) {
             this.loading = true;
             this.errorMessage = '';
             
             try {
-                const response = await window.axios.get('/api/assets');
-                this.assets = response.data;
+                const params = {
+                    page: page,
+                    per_page: this.pagination.per_page
+                };
+                
+                if (this.searchQuery) {
+                    params.search = this.searchQuery;
+                }
+                
+                const response = await window.axios.get('/api/assets', { params });
+                this.assets = response.data.data;
+                this.pagination = {
+                    current_page: response.data.current_page,
+                    last_page: response.data.last_page,
+                    per_page: response.data.per_page,
+                    total: response.data.total
+                };
             } catch (error) {
                 if (error.response) {
                     this.errorMessage = error.response.data.error || error.response.data.message || '加载失败';
@@ -260,6 +344,22 @@ export default {
             } finally {
                 this.loading = false;
             }
+        },
+
+        onSearchInput() {
+            clearTimeout(this.searchTimeout);
+            this.searchTimeout = setTimeout(() => {
+                this.loadAssets(1);
+            }, 500);
+        },
+
+        clearSearch() {
+            this.searchQuery = '';
+            this.loadAssets(1);
+        },
+
+        changePage(page) {
+            this.loadAssets(page);
         },
         
         getTypeLabel(type) {
@@ -406,6 +506,60 @@ export default {
                     successDiv.parentNode.removeChild(successDiv);
                 }
             }, 3000);
+        },
+
+        getPageNumbers() {
+            const current = this.pagination.current_page;
+            const last = this.pagination.last_page;
+            const delta = 2; // 当前页前后显示的页数
+            
+            let range = [];
+            let rangeWithDots = [];
+            let l;
+
+            for (let i = 1; i <= last; i++) {
+                if (i === 1 || i === last || (i >= current - delta && i <= current + delta)) {
+                    range.push(i);
+                }
+            }
+
+            range.forEach((i) => {
+                if (l) {
+                    if (i - l === 2) {
+                        rangeWithDots.push(l + 1);
+                    } else if (i - l !== 1) {
+                        rangeWithDots.push('...');
+                    }
+                }
+                rangeWithDots.push(i);
+                l = i;
+            });
+
+            return rangeWithDots;
+        },
+
+        formatDueDate(subscription) {
+            if (!subscription) return '';
+            
+            // 如果是一次性付费，显示无限期
+            if (subscription.billing_period === 'one_time') {
+                return '无限期';
+            }
+            
+            return this.formatDate(subscription.next_due_date);
+        },
+
+        getDueDateClass(subscription) {
+            if (!subscription) return 'text-gray-500';
+            
+            // 如果是一次性付费，使用绿色显示
+            if (subscription.billing_period === 'one_time') {
+                return 'text-green-600 font-medium';
+            }
+            
+            // 否则使用原来的逻辑
+            const days = this.getDaysUntilDue(subscription.next_due_date);
+            return this.getDaysUntilDueClass(days);
         }
     }
 }

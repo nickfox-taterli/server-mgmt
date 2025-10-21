@@ -9,21 +9,30 @@
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">资产类型 *</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            资产类型 <span class="text-red-500">*</span>
+                        </label>
                         <select v-model="form.type" @change="onTypeChange" 
-                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                :class="{'border-red-500': errors.type}">
                             <option value="">请选择类型</option>
                             <option value="server">服务器</option>
                             <option value="hosting">虚拟主机</option>
                             <option value="email">邮箱服务</option>
                             <option value="ip_blocks">IP地址块</option>
                         </select>
+                        <p v-if="errors.type" class="mt-1 text-sm text-red-600">{{ errors.type }}</p>
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">名称 *</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            名称 <span class="text-red-500">*</span>
+                        </label>
                         <input v-model="form.name" type="text" required
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               :class="{'border-red-500': errors.name}"
+                               placeholder="请输入资产名称">
+                        <p v-if="errors.name" class="mt-1 text-sm text-red-600">{{ errors.name }}</p>
                     </div>
                 </div>
                 
@@ -436,10 +445,19 @@
                         class="px-6 py-2 bg-gray-500 text-white rounded hover:bg-gray-600">
                     重置
                 </button>
-                <button type="submit" :disabled="submitting"
-                        class="px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600 disabled:opacity-50">
+                <button type="submit" :disabled="submitting || !canSubmit"
+                        class="px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed">
                     {{ submitting ? '提交中...' : '提交' }}
                 </button>
+            </div>
+
+            <!-- 验证提示 -->
+            <div v-if="!canSubmit && form.type" class="mt-4 p-4 bg-yellow-100 border border-yellow-400 text-yellow-700 rounded-lg">
+                <p class="font-medium">请完成以下必填项：</p>
+                <ul class="mt-2 list-disc list-inside text-sm">
+                    <li v-if="!form.type">请选择资产类型</li>
+                    <li v-if="form.type === 'server' && !hasPrimaryIp">服务器类型必须有一个主IP地址</li>
+                </ul>
             </div>
         </form>
 
@@ -505,12 +523,42 @@ export default {
             selectedProvider: null,
             
             // 搜索防抖
-            searchTimeout: null
+            searchTimeout: null,
+            
+            // 表单验证错误
+            errors: {}
         }
     },
     computed: {
         showSpecs() {
             return ['server', 'hosting', 'email'].includes(this.form.type);
+        },
+        
+        canSubmit() {
+            // 必须选择资产类型
+            if (!this.form.type) {
+                return false;
+            }
+            
+            // 必须填写名称
+            if (!this.form.name.trim()) {
+                return false;
+            }
+            
+            // 服务器类型必须有主IP
+            if (this.form.type === 'server' && !this.hasPrimaryIp) {
+                return false;
+            }
+            
+            return true;
+        },
+        
+        hasPrimaryIp() {
+            if (this.form.type !== 'server' || !this.form.ip_addresses.length) {
+                return false;
+            }
+            
+            return this.form.ip_addresses.some(ip => ip.is_primary && ip.address.trim());
         }
     },
     mounted() {
@@ -993,7 +1041,116 @@ export default {
             this.form.ip_blocks.splice(index, 1);
         },
         
+        validateForm() {
+            this.errors = {};
+            
+            // 验证资产类型
+            if (!this.form.type) {
+                this.errors.type = '请选择资产类型';
+            }
+            
+            // 验证名称
+            if (!this.form.name.trim()) {
+                this.errors.name = '请输入资产名称';
+            } else if (this.form.name.trim().length < 2) {
+                this.errors.name = '资产名称至少需要2个字符';
+            } else if (this.form.name.trim().length > 255) {
+                this.errors.name = '资产名称不能超过255个字符';
+            }
+            
+            // 验证服务器类型的IP地址
+            if (this.form.type === 'server') {
+                if (!this.hasPrimaryIp) {
+                    this.errors.ip_address = '服务器类型必须有一个主IP地址';
+                } else {
+                    // 验证IP地址格式
+                    const primaryIp = this.form.ip_addresses.find(ip => ip.is_primary);
+                    if (primaryIp && !this.isValidIpAddress(primaryIp.address, primaryIp.version)) {
+                        this.errors.ip_address = '主IP地址格式不正确';
+                    }
+                }
+            }
+            
+            // 验证IP块
+            if (this.form.type === 'ip_blocks' && this.form.ip_blocks.length > 0) {
+                for (let i = 0; i < this.form.ip_blocks.length; i++) {
+                    const block = this.form.ip_blocks[i];
+                    if (!block.cidr.trim()) {
+                        this.errors[`ip_block_${i}`] = '请输入CIDR';
+                    } else if (!this.isValidCidr(block.cidr, block.version)) {
+                        this.errors[`ip_block_${i}`] = 'CIDR格式不正确';
+                    }
+                }
+            }
+            
+            // 验证订阅信息
+            if (this.hasSubscription) {
+                if (this.form.subscription.price && this.form.subscription.price < 0) {
+                    this.errors.price = '价格不能为负数';
+                }
+                
+                if (this.form.subscription.billing_period !== 'one_time' && 
+                    this.form.subscription.period_count && 
+                    this.form.subscription.period_count < 1) {
+                    this.errors.period_count = '周期数量必须大于0';
+                }
+            }
+            
+            return Object.keys(this.errors).length === 0;
+        },
+
+        isValidIpAddress(address, version) {
+            if (!address || !address.trim()) return false;
+            
+            const trimmedAddress = address.trim();
+            
+            if (version === '4') {
+                // IPv4正则表达式
+                const ipv4Regex = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+                return ipv4Regex.test(trimmedAddress);
+            } else if (version === '6') {
+                // IPv6正则表达式（简化版）
+                const ipv6Regex = /^(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$|^(?:[0-9a-fA-F]{1,4}:){1,7}:|^(?:[0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}$|^(?:[0-9a-fA-F]{1,4}:){1,5}(?::[0-9a-fA-F]{1,4}){1,2}$|^(?:[0-9a-fA-F]{1,4}:){1,4}(?::[0-9a-fA-F]{1,4}){1,3}$|^(?:[0-9a-fA-F]{1,4}:){1,3}(?::[0-9a-fA-F]{1,4}){1,4}$|^(?:[0-9a-fA-F]{1,4}:){1,2}(?::[0-9a-fA-F]{1,4}){1,5}$|^[0-9a-fA-F]{1,4}:(?:(?::[0-9a-fA-F]{1,4}){1,6})$|^:(?:(?::[0-9a-fA-F]{1,4}){1,7}|:)$/;
+                return ipv6Regex.test(trimmedAddress);
+            }
+            
+            return false;
+        },
+
+        isValidCidr(cidr, version) {
+            if (!cidr || !cidr.trim()) return false;
+            
+            const trimmedCidr = cidr.trim();
+            
+            // 检查CIDR格式 (IP/前缀长度)
+            const cidrRegex = /^([^\/]+)\/(\d+)$/;
+            const match = trimmedCidr.match(cidrRegex);
+            
+            if (!match) return false;
+            
+            const [, ip, prefixLength] = match;
+            const prefix = parseInt(prefixLength);
+            
+            // 验证IP地址
+            if (!this.isValidIpAddress(ip, version)) return false;
+            
+            // 验证前缀长度
+            if (version === '4') {
+                return prefix >= 0 && prefix <= 32;
+            } else if (version === '6') {
+                return prefix >= 0 && prefix <= 128;
+            }
+            
+            return false;
+        },
+
         async submitForm() {
+            // 先进行前端验证
+            if (!this.validateForm()) {
+                this.errorMessage = '请检查表单中的错误';
+                return;
+            }
+            
             this.submitting = true;
             this.successMessage = '';
             this.errorMessage = '';
@@ -1002,17 +1159,14 @@ export default {
                 let response;
                 if (this.isEditing) {
                     response = await window.axios.put(`/api/assets/${this.editingId}`, this.form);
-                } else {
-                    response = await window.axios.post('/api/assets', this.form);
-                }
-                
-                this.successMessage = response.data.message;
-                if (this.isEditing) {
+                    this.showSuccessMessage('资产更新成功！正在跳转到列表页面...');
                     // 编辑成功后跳转到列表页面
                     setTimeout(() => {
                         window.location.href = '/assets';
-                    }, 1500);
+                    }, 2000);
                 } else {
+                    response = await window.axios.post('/api/assets', this.form);
+                    this.showSuccessMessage('资产创建成功！您可以继续添加新资产或返回列表。');
                     this.resetForm();
                 }
             } catch (error) {
@@ -1021,20 +1175,34 @@ export default {
                     if (error.response.status === 422) {
                         // 验证错误
                         const errors = error.response.data.errors;
-                        this.errorMessage = Object.values(errors).flat().join(', ');
+                        this.errorMessage = '表单验证失败：' + Object.values(errors).flat().join('，');
+                        
+                        // 将服务器返回的错误映射到表单字段
+                        this.errors = {};
+                        for (const [field, messages] of Object.entries(errors)) {
+                            this.errors[field] = Array.isArray(messages) ? messages[0] : messages;
+                        }
                     } else {
-                        this.errorMessage = error.response.data.error || error.response.data.message || '提交失败';
+                        this.errorMessage = error.response.data.error || error.response.data.message || '提交失败，请稍后重试';
                     }
                 } else if (error.request) {
                     // 请求发出但没有收到响应
-                    this.errorMessage = '网络错误: 无法连接到服务器';
+                    this.errorMessage = '网络错误：无法连接到服务器，请检查网络连接';
                 } else {
                     // 其他错误
-                    this.errorMessage = '网络错误: ' + error.message;
+                    this.errorMessage = '系统错误：' + error.message;
                 }
             } finally {
                 this.submitting = false;
             }
+        },
+
+        showSuccessMessage(message) {
+            this.successMessage = message;
+            // 5秒后自动隐藏成功消息
+            setTimeout(() => {
+                this.successMessage = '';
+            }, 5000);
         },
         
         calculateIPv6Gateway(index) {
@@ -1207,6 +1375,7 @@ export default {
             this.domainsText = '';
             this.successMessage = '';
             this.errorMessage = '';
+            this.errors = {};
             this.selectedProvider = null;
             this.providerResults = [];
             this.accountResults = [];

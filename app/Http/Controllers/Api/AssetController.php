@@ -222,9 +222,59 @@ class AssetController extends Controller
         return response()->json($prefixes);
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $assets = Asset::with(['provider', 'providerAccount', 'region', 'serverSpec', 'hostingSpec', 'emailSpec', 'ipAddresses', 'ipBlocks', 'subscription'])->get();
+        $query = Asset::with(['provider', 'providerAccount', 'region', 'serverSpec', 'hostingSpec', 'emailSpec', 'ipAddresses', 'ipBlocks', 'subscription'])
+            ->whereNull('deleted_at'); // 只显示未删除的资产
+
+        // 搜索功能
+        if ($request->has('search') && !empty($request->search)) {
+            $searchTerm = $request->search;
+            $query->where(function($q) use ($searchTerm) {
+                $q->where('name', 'LIKE', "%{$searchTerm}%")
+                  ->orWhere('purpose', 'LIKE', "%{$searchTerm}%")
+                  ->orWhere('notes', 'LIKE', "%{$searchTerm}%")
+                  ->orWhereHas('provider', function($providerQuery) use ($searchTerm) {
+                      $providerQuery->where('name', 'LIKE', "%{$searchTerm}%");
+                  })
+                  ->orWhereHas('ipAddresses', function($ipQuery) use ($searchTerm) {
+                      $ipQuery->where('address', 'LIKE', "%{$searchTerm}%");
+                  });
+            });
+        }
+
+        // 过滤已过期且续费决定为取消的资产
+        $query->whereHas('subscription', function($subscriptionQuery) {
+            $subscriptionQuery->where(function($q) {
+                $q->whereNull('next_due_date')
+                  ->orWhere('next_due_date', '>', now())
+                  ->orWhere('decision', '!=', 'cancel');
+            });
+        })->orWhereDoesntHave('subscription');
+
+        // 排序功能：按过期时间排序，过期距离越近越靠前，已过期的更靠前
+        $query->orderByRaw("
+            CASE 
+                WHEN EXISTS (
+                    SELECT 1 FROM subscriptions 
+                    WHERE subscriptions.asset_id = assets.id 
+                    AND subscriptions.next_due_date IS NOT NULL
+                ) THEN
+                    CASE 
+                        WHEN (SELECT next_due_date FROM subscriptions WHERE subscriptions.asset_id = assets.id LIMIT 1) < NOW() THEN
+                            DATEDIFF(NOW(), (SELECT next_due_date FROM subscriptions WHERE subscriptions.asset_id = assets.id LIMIT 1)) * -1
+                        ELSE
+                            DATEDIFF((SELECT next_due_date FROM subscriptions WHERE subscriptions.asset_id = assets.id LIMIT 1), NOW())
+                    END
+                ELSE
+                    999999
+            END ASC
+        ");
+
+        // 分页
+        $perPage = $request->get('per_page', 10);
+        $assets = $query->paginate($perPage);
+
         return response()->json($assets);
     }
 
