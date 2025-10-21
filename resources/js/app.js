@@ -1,7 +1,7 @@
 import './bootstrap';
 import { createApp } from 'vue';
-import HelloWorld from './components/HelloWorld.vue';
+import AssetList from './components/AssetList.vue';
 
-const app = createApp(HelloWorld);
+const app = createApp(AssetList);
 
 app.mount('#app');
