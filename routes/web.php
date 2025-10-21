@@ -24,4 +24,7 @@ Route::prefix('api')->group(function () {
     Route::get('/panel-prefixes', [AssetController::class, 'getPanelPrefixes']);
     Route::get('/assets', [AssetController::class, 'index']);
     Route::post('/assets', [AssetController::class, 'store']);
+    Route::get('/assets/{id}', [AssetController::class, 'show']);
+    Route::put('/assets/{id}', [AssetController::class, 'update']);
+    Route::delete('/assets/{id}', [AssetController::class, 'destroy']);
 });

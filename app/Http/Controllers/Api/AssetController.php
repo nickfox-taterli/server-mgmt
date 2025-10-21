@@ -227,4 +227,185 @@ class AssetController extends Controller
         $assets = Asset::with(['provider', 'providerAccount', 'region', 'serverSpec', 'hostingSpec', 'emailSpec', 'ipAddresses', 'ipBlocks', 'subscription'])->get();
         return response()->json($assets);
     }
+
+    public function show($id)
+    {
+        $asset = Asset::with(['provider', 'providerAccount', 'region', 'serverSpec', 'hostingSpec', 'emailSpec', 'ipAddresses', 'ipBlocks', 'subscription'])
+            ->find($id);
+        
+        if (!$asset) {
+            return response()->json(['error' => '资产不存在'], 404);
+        }
+        
+        return response()->json($asset);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $validator = Validator::make($request->all(), [
+            'type' => 'required|in:server,hosting,email,ip_blocks',
+            'name' => 'required|string|max:255',
+            'purpose' => 'nullable|string|max:255',
+            'notes' => 'nullable|string',
+            'provider_name' => 'nullable|string|max:255',
+            'provider_website' => 'nullable|string|max:255',
+            'account_name' => 'nullable|string|max:255',
+            'account_note' => 'nullable|string',
+            'region_code' => 'nullable|string|max:50',
+            'region_name' => 'nullable|string|max:255',
+            'specs' => 'nullable|array',
+            'ip_addresses' => 'nullable|array',
+            'ip_blocks' => 'nullable|array',
+            'subscription' => 'nullable|array',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $asset = Asset::find($id);
+            if (!$asset) {
+                return response()->json(['error' => '资产不存在'], 404);
+            }
+
+            // 处理供应商
+            $provider = null;
+            if ($request->provider_name) {
+                $provider = Provider::firstOrCreate(
+                    ['name' => $request->provider_name],
+                    ['website' => $request->provider_website]
+                );
+            }
+
+            // 处理供应商账号
+            $providerAccount = null;
+            if ($provider && $request->account_name) {
+                $providerAccount = ProviderAccount::firstOrCreate(
+                    [
+                        'provider_id' => $provider->id,
+                        'account_name' => $request->account_name
+                    ],
+                    ['note' => $request->account_note]
+                );
+            }
+
+            // 处理地区
+            $region = null;
+            if ($provider && $request->region_code) {
+                $region = Region::firstOrCreate(
+                    [
+                        'provider_id' => $provider->id,
+                        'code' => $request->region_code
+                    ],
+                    ['name' => $request->region_name]
+                );
+            }
+
+            // 更新资产
+            $asset->update([
+                'type' => $request->type,
+                'name' => $request->name,
+                'provider_id' => $provider?->id,
+                'provider_account_id' => $providerAccount?->id,
+                'region_id' => $region?->id,
+                'purpose' => $request->purpose,
+                'notes' => $request->notes,
+            ]);
+
+            // 删除旧的规格
+            switch ($request->type) {
+                case 'server':
+                    $asset->serverSpec()?->delete();
+                    break;
+                case 'hosting':
+                    $asset->hostingSpec()?->delete();
+                    break;
+                case 'email':
+                    $asset->emailSpec()?->delete();
+                    break;
+            }
+
+            // 创建新的规格
+            if ($request->specs && is_array($request->specs)) {
+                switch ($request->type) {
+                    case 'server':
+                        ServerSpec::create(array_merge($request->specs, ['asset_id' => $asset->id]));
+                        break;
+                    case 'hosting':
+                        HostingSpec::create(array_merge($request->specs, ['asset_id' => $asset->id]));
+                        break;
+                    case 'email':
+                        EmailSpec::create(array_merge($request->specs, ['asset_id' => $asset->id]));
+                        break;
+                }
+            }
+
+            // 删除旧的IP地址
+            $asset->ipAddresses()->delete();
+            
+            // 处理IP地址
+            if ($request->ip_addresses && is_array($request->ip_addresses)) {
+                foreach ($request->ip_addresses as $ip) {
+                    IpAddress::create(array_merge($ip, ['asset_id' => $asset->id]));
+                }
+            }
+
+            // 删除旧的IP块
+            $asset->ipBlocks()->delete();
+            
+            // 处理IP块
+            if ($request->ip_blocks && is_array($request->ip_blocks)) {
+                foreach ($request->ip_blocks as $block) {
+                    IpBlock::create(array_merge($block, ['asset_id' => $asset->id]));
+                }
+            }
+
+            // 删除旧的订阅信息
+            $asset->subscription()?->delete();
+            
+            // 处理订阅信息
+            if ($request->subscription && is_array($request->subscription)) {
+                $subscriptionData = $request->subscription;
+                
+                // 处理价格（转换为分）
+                if (isset($subscriptionData['price'])) {
+                    $subscriptionData['price_cents'] = (int) round($subscriptionData['price'] * 100);
+                    unset($subscriptionData['price']);
+                }
+                
+                Subscription::create(array_merge($subscriptionData, ['asset_id' => $asset->id]));
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'message' => '资产更新成功',
+                'asset' => $asset->load(['provider', 'providerAccount', 'region'])
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['error' => '更新失败: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function destroy($id)
+    {
+        try {
+            $asset = Asset::find($id);
+            if (!$asset) {
+                return response()->json(['error' => '资产不存在'], 404);
+            }
+
+            $asset->delete();
+
+            return response()->json(['message' => '资产删除成功']);
+
+        } catch (\Exception $e) {
+            return response()->json(['error' => '删除失败: ' . $e->getMessage()], 500);
+        }
+    }
 }

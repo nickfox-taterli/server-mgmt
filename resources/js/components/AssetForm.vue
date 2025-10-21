@@ -1,6 +1,6 @@
 <template>
     <div class="container mx-auto p-6 max-w-4xl">
-        <h1 class="text-3xl font-bold mb-6 text-gray-800">添加新资产</h1>
+        <h1 class="text-3xl font-bold mb-6 text-gray-800">{{ isEditing ? '编辑资产' : '添加新资产' }}</h1>
         
         <form @submit.prevent="submitForm" class="space-y-6">
             <!-- 基本信息 -->
@@ -463,6 +463,8 @@ export default {
     name: 'AssetForm',
     data() {
         return {
+            isEditing: false,
+            editingId: null,
             form: {
                 type: '',
                 name: '',
@@ -511,6 +513,9 @@ export default {
             return ['server', 'hosting', 'email'].includes(this.form.type);
         }
     },
+    mounted() {
+        this.checkEditMode();
+    },
     watch: {
         domainsText(newVal) {
             if (newVal) {
@@ -521,6 +526,109 @@ export default {
         }
     },
     methods: {
+        checkEditMode() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const editId = urlParams.get('edit');
+            if (editId) {
+                this.isEditing = true;
+                this.editingId = editId;
+                this.loadAsset(editId);
+            }
+        },
+
+        async loadAsset(id) {
+            try {
+                const response = await window.axios.get(`/api/assets/${id}`);
+                const asset = response.data;
+                
+                // 填充基本信息
+                this.form.type = asset.type;
+                this.form.name = asset.name;
+                this.form.purpose = asset.purpose || '';
+                this.form.notes = asset.notes || '';
+                
+                // 填充供应商信息
+                if (asset.provider) {
+                    this.form.provider_name = asset.provider.name;
+                    this.form.provider_website = asset.provider.website || '';
+                    this.selectedProvider = asset.provider;
+                }
+                
+                if (asset.providerAccount) {
+                    this.form.account_name = asset.providerAccount.account_name;
+                    this.form.account_note = asset.providerAccount.note || '';
+                }
+                
+                if (asset.region) {
+                    this.form.region_code = asset.region.code;
+                    this.form.region_name = asset.region.name || '';
+                }
+                
+                // 填充规格信息
+                if (asset.server_spec) {
+                    this.form.specs = { ...asset.server_spec };
+                } else if (asset.hosting_spec) {
+                    this.form.specs = { ...asset.hosting_spec };
+                    if (this.form.specs.domains) {
+                        this.domainsText = this.form.specs.domains.join(', ');
+                    }
+                } else if (asset.email_spec) {
+                    this.form.specs = { ...asset.email_spec };
+                    if (this.form.specs.domains) {
+                        this.domainsText = this.form.specs.domains.join(', ');
+                    }
+                }
+                
+                // 填充IP地址
+                if (asset.ip_addresses && asset.ip_addresses.length > 0) {
+                    this.form.ip_addresses = asset.ip_addresses.map(ip => ({
+                        version: ip.version.toString(),
+                        address: ip.address,
+                        gateway: ip.gateway || '',
+                        netmask: ip.netmask || '',
+                        cidr: ip.cidr || '',
+                        is_primary: ip.is_primary,
+                        purpose: ip.purpose || '',
+                        notes: ip.notes || ''
+                    }));
+                } else if (asset.type === 'server') {
+                    this.addIpAddress(); // 确保服务器至少有一个IP地址字段
+                }
+                
+                // 填充IP块
+                if (asset.ip_blocks && asset.ip_blocks.length > 0) {
+                    this.form.ip_blocks = asset.ip_blocks.map(block => ({
+                        version: block.version.toString(),
+                        cidr: block.cidr,
+                        note: block.note || ''
+                    }));
+                } else if (asset.type === 'ip_blocks') {
+                    this.addIpBlock(); // 确保IP块至少有一个字段
+                }
+                
+                // 填充订阅信息
+                if (asset.subscription) {
+                    this.hasSubscription = true;
+                    this.form.subscription = {
+                        currency: asset.subscription.currency || 'USD',
+                        price: asset.subscription.price_cents / 100,
+                        billing_period: asset.subscription.billing_period || 'yearly',
+                        period_count: asset.subscription.period_count || 1,
+                        start_date: asset.subscription.start_date || '',
+                        next_due_date: asset.subscription.next_due_date || '',
+                        decision: asset.subscription.decision || 'renew',
+                        auto_renew: asset.subscription.auto_renew || false
+                    };
+                } else {
+                    this.hasSubscription = false;
+                }
+                
+            } catch (error) {
+                console.error('加载资产数据失败:', error);
+                this.errorMessage = '加载资产数据失败: ' + (error.response?.data?.error || error.message);
+            }
+        },
+
         onTypeChange() {
             this.form.specs = {};
             this.form.ip_addresses = [];
@@ -891,10 +999,22 @@ export default {
             this.errorMessage = '';
             
             try {
-                const response = await window.axios.post('/api/assets', this.form);
+                let response;
+                if (this.isEditing) {
+                    response = await window.axios.put(`/api/assets/${this.editingId}`, this.form);
+                } else {
+                    response = await window.axios.post('/api/assets', this.form);
+                }
                 
                 this.successMessage = response.data.message;
-                this.resetForm();
+                if (this.isEditing) {
+                    // 编辑成功后跳转到列表页面
+                    setTimeout(() => {
+                        window.location.href = '/assets';
+                    }, 1500);
+                } else {
+                    this.resetForm();
+                }
             } catch (error) {
                 if (error.response) {
                     // 服务器响应了错误状态码
