@@ -19,6 +19,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // 加载订阅通知配置
+        config([
+            'subscription.notify_email' => env('SUBSCRIPTION_NOTIFY_EMAIL', 'taterli1024@gmail.com'),
+        ]);
     }
 }
