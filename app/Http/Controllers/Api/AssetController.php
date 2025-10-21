@@ -135,6 +135,78 @@ class AssetController extends Controller
         return response()->json($providers);
     }
 
+    public function searchProviders(Request $request)
+    {
+        $query = $request->get('q');
+        $providers = Provider::where('name', 'LIKE', "%{$query}%")
+            ->select('id', 'name', 'website')
+            ->get();
+        return response()->json($providers);
+    }
+
+    public function searchAccounts(Request $request)
+    {
+        $query = $request->get('q');
+        $providerId = $request->get('provider_id');
+        
+        $accounts = ProviderAccount::with('provider')
+            ->where('account_name', 'LIKE', "%{$query}%");
+            
+        if ($providerId) {
+            $accounts->where('provider_id', $providerId);
+        }
+        
+        $accounts = $accounts->select('id', 'provider_id', 'account_name', 'note')->get();
+        return response()->json($accounts);
+    }
+
+    public function searchRegions(Request $request)
+    {
+        $query = $request->get('q');
+        $providerId = $request->get('provider_id');
+        
+        $regions = Region::with('provider')
+            ->where('code', 'LIKE', "%{$query}%");
+            
+        if ($providerId) {
+            $regions->where('provider_id', $providerId);
+        }
+        
+        $regions = $regions->select('id', 'provider_id', 'code', 'name')->get();
+        return response()->json($regions);
+    }
+
+    public function getPanelPrefixes(Request $request)
+    {
+        $type = $request->get('type');
+        $query = $request->get('q');
+        
+        $prefixes = [];
+        
+        if ($type === 'hosting') {
+            // 从虚拟主机规格中获取控制面板前缀
+            $panels = HostingSpec::whereNotNull('panel')
+                ->where('panel', '!=', '')
+                ->pluck('panel')
+                ->unique()
+                ->filter(function($panel) use ($query) {
+                    return !$query || stripos($panel, $query) !== false;
+                })
+                ->take(10)
+                ->values();
+                
+            $prefixes = $panels->map(function($panel) {
+                // 提取常见的前缀，如 cPanel, Plesk, DirectAdmin 等
+                if (preg_match('/^(cPanel|Plesk|DirectAdmin|Virtualmin|Webmin|ISPConfig|aaPanel|宝塔面板)/i', $panel, $matches)) {
+                    return $matches[1];
+                }
+                return $panel;
+            })->unique()->values();
+        }
+        
+        return response()->json($prefixes);
+    }
+
     public function index()
     {
         $assets = Asset::with(['provider', 'providerAccount', 'region', 'serverSpec', 'hostingSpec', 'emailSpec', 'ipAddresses', 'ipBlocks'])->get();

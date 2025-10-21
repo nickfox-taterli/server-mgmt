@@ -47,10 +47,25 @@
                 <h2 class="text-xl font-semibold mb-4 text-gray-700">供应商信息</h2>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
+                    <div class="relative">
                         <label class="block text-sm font-medium text-gray-700 mb-2">供应商名称</label>
-                        <input v-model="form.provider_name" type="text"
+                        <input v-model="form.provider_name" 
+                               @input="searchProviders" 
+                               @focus="showProviderDropdown = true"
+                               @blur="hideProviderDropdown"
+                               type="text"
                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        
+                        <!-- 供应商下拉列表 -->
+                        <div v-if="showProviderDropdown && providerResults.length > 0" 
+                             class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                            <div v-for="provider in providerResults" :key="provider.id"
+                                 @mousedown="selectProvider(provider)"
+                                 class="px-3 py-2 hover:bg-gray-100 cursor-pointer">
+                                <div class="font-medium">{{ provider.name }}</div>
+                                <div class="text-sm text-gray-500">{{ provider.website }}</div>
+                            </div>
+                        </div>
                     </div>
                     
                     <div>
@@ -61,10 +76,25 @@
                 </div>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                    <div>
+                    <div class="relative">
                         <label class="block text-sm font-medium text-gray-700 mb-2">账号名称</label>
-                        <input v-model="form.account_name" type="text"
+                        <input v-model="form.account_name" 
+                               @input="searchAccounts"
+                               @focus="showAccountDropdown = true"
+                               @blur="hideAccountDropdown"
+                               type="text"
                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        
+                        <!-- 账号下拉列表 -->
+                        <div v-if="showAccountDropdown && accountResults.length > 0" 
+                             class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                            <div v-for="account in accountResults" :key="account.id"
+                                 @mousedown="selectAccount(account)"
+                                 class="px-3 py-2 hover:bg-gray-100 cursor-pointer">
+                                <div class="font-medium">{{ account.account_name }}</div>
+                                <div class="text-sm text-gray-500">{{ account.note }}</div>
+                            </div>
+                        </div>
                     </div>
                     
                     <div>
@@ -75,10 +105,25 @@
                 </div>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                    <div>
+                    <div class="relative">
                         <label class="block text-sm font-medium text-gray-700 mb-2">地区代码</label>
-                        <input v-model="form.region_code" type="text"
+                        <input v-model="form.region_code" 
+                               @input="searchRegions"
+                               @focus="showRegionDropdown = true"
+                               @blur="hideRegionDropdown"
+                               type="text"
                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        
+                        <!-- 地区下拉列表 -->
+                        <div v-if="showRegionDropdown && regionResults.length > 0" 
+                             class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                            <div v-for="region in regionResults" :key="region.id"
+                                 @mousedown="selectRegion(region)"
+                                 class="px-3 py-2 hover:bg-gray-100 cursor-pointer">
+                                <div class="font-medium">{{ region.code }}</div>
+                                <div class="text-sm text-gray-500">{{ region.name }}</div>
+                            </div>
+                        </div>
                     </div>
                     
                     <div>
@@ -140,10 +185,25 @@
                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                     
-                    <div>
+                    <div class="relative">
                         <label class="block text-sm font-medium text-gray-700 mb-2">控制面板</label>
-                        <input v-model="form.specs.panel" type="text"
+                        <input v-model="form.specs.panel" 
+                               @input="searchPanelPrefixes"
+                               @focus="showPanelDropdown = true"
+                               @blur="hidePanelDropdown"
+                               type="text"
+                               placeholder="输入或选择控制面板类型"
                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        
+                        <!-- 控制面板下拉列表 -->
+                        <div v-if="showPanelDropdown && panelResults.length > 0" 
+                             class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                            <div v-for="panel in panelResults" :key="panel"
+                                 @mousedown="selectPanel(panel)"
+                                 class="px-3 py-2 hover:bg-gray-100 cursor-pointer">
+                                <div class="font-medium">{{ panel }}</div>
+                            </div>
+                        </div>
                     </div>
                     
                     <div>
@@ -177,6 +237,7 @@
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2">IP版本</label>
                             <select v-model="ip.version" 
+                                    @change="onIpVersionChange(index)"
                                     class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 <option value="4">IPv4</option>
                                 <option value="6">IPv6</option>
@@ -185,7 +246,9 @@
                         
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2">IP地址</label>
-                            <input v-model="ip.address" type="text"
+                            <input v-model="ip.address" 
+                                   @input="onIpAddressChange(index)"
+                                   type="text"
                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         
@@ -195,15 +258,19 @@
                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         
-                        <div>
+                        <div v-if="ip.version === '4'">
                             <label class="block text-sm font-medium text-gray-700 mb-2">子网掩码</label>
-                            <input v-model="ip.netmask" type="text"
+                            <input v-model="ip.netmask" 
+                                   @input="onNetmaskChange(index)"
+                                   type="text"
                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2">CIDR</label>
-                            <input v-model="ip.cidr" type="text"
+                            <input v-model="ip.cidr" 
+                                   @input="onCidrChange(index)"
+                                   type="text"
                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         
@@ -329,7 +396,21 @@ export default {
             domainsText: '',
             submitting: false,
             successMessage: '',
-            errorMessage: ''
+            errorMessage: '',
+            
+            // 搜索相关
+            providerResults: [],
+            accountResults: [],
+            regionResults: [],
+            panelResults: [],
+            showProviderDropdown: false,
+            showAccountDropdown: false,
+            showRegionDropdown: false,
+            showPanelDropdown: false,
+            selectedProvider: null,
+            
+            // 搜索防抖
+            searchTimeout: null
         }
     },
     computed: {
@@ -360,6 +441,150 @@ export default {
             }
         },
         
+        // 供应商搜索
+        searchProviders() {
+            clearTimeout(this.searchTimeout);
+            this.searchTimeout = setTimeout(() => {
+                if (this.form.provider_name.length > 0) {
+                    window.axios.get('/api/providers/search', {
+                        params: { q: this.form.provider_name }
+                    }).then(response => {
+                        this.providerResults = response.data;
+                    }).catch(error => {
+                        console.error('搜索供应商失败:', error);
+                    });
+                } else {
+                    this.providerResults = [];
+                }
+            }, 300);
+        },
+        
+        selectProvider(provider) {
+            this.form.provider_name = provider.name;
+            this.form.provider_website = provider.website || '';
+            this.selectedProvider = provider;
+            this.showProviderDropdown = false;
+            this.providerResults = [];
+            
+            // 清空账号和地区，因为它们依赖于供应商
+            this.form.account_name = '';
+            this.form.account_note = '';
+            this.form.region_code = '';
+            this.form.region_name = '';
+        },
+        
+        hideProviderDropdown() {
+            setTimeout(() => {
+                this.showProviderDropdown = false;
+            }, 200);
+        },
+        
+        // 账号搜索
+        searchAccounts() {
+            clearTimeout(this.searchTimeout);
+            this.searchTimeout = setTimeout(() => {
+                if (this.form.account_name.length > 0) {
+                    const params = { q: this.form.account_name };
+                    if (this.selectedProvider) {
+                        params.provider_id = this.selectedProvider.id;
+                    }
+                    
+                    window.axios.get('/api/accounts/search', { params })
+                        .then(response => {
+                            this.accountResults = response.data;
+                        })
+                        .catch(error => {
+                            console.error('搜索账号失败:', error);
+                        });
+                } else {
+                    this.accountResults = [];
+                }
+            }, 300);
+        },
+        
+        selectAccount(account) {
+            this.form.account_name = account.account_name;
+            this.form.account_note = account.note || '';
+            this.showAccountDropdown = false;
+            this.accountResults = [];
+        },
+        
+        hideAccountDropdown() {
+            setTimeout(() => {
+                this.showAccountDropdown = false;
+            }, 200);
+        },
+        
+        // 地区搜索
+        searchRegions() {
+            clearTimeout(this.searchTimeout);
+            this.searchTimeout = setTimeout(() => {
+                if (this.form.region_code.length > 0) {
+                    const params = { q: this.form.region_code };
+                    if (this.selectedProvider) {
+                        params.provider_id = this.selectedProvider.id;
+                    }
+                    
+                    window.axios.get('/api/regions/search', { params })
+                        .then(response => {
+                            this.regionResults = response.data;
+                        })
+                        .catch(error => {
+                            console.error('搜索地区失败:', error);
+                        });
+                } else {
+                    this.regionResults = [];
+                }
+            }, 300);
+        },
+        
+        selectRegion(region) {
+            this.form.region_code = region.code;
+            this.form.region_name = region.name || '';
+            this.showRegionDropdown = false;
+            this.regionResults = [];
+        },
+        
+        hideRegionDropdown() {
+            setTimeout(() => {
+                this.showRegionDropdown = false;
+            }, 200);
+        },
+        
+        // 控制面板搜索
+        searchPanelPrefixes() {
+            clearTimeout(this.searchTimeout);
+            this.searchTimeout = setTimeout(() => {
+                if (this.form.specs.panel && this.form.specs.panel.length > 0) {
+                    window.axios.get('/api/panel-prefixes', {
+                        params: { 
+                            type: this.form.type,
+                            q: this.form.specs.panel 
+                        }
+                    }).then(response => {
+                        this.panelResults = response.data;
+                    }).catch(error => {
+                        console.error('搜索控制面板失败:', error);
+                    });
+                } else {
+                    this.panelResults = [];
+                }
+            }, 300);
+        },
+        
+        selectPanel(panel) {
+            this.form.specs.panel = panel;
+            this.showPanelDropdown = false;
+            this.panelResults = [];
+        },
+        
+        hidePanelDropdown() {
+            setTimeout(() => {
+                this.showPanelDropdown = false;
+            }, 200);
+        },
+        
+        // IP地址相关
         addIpAddress() {
             this.form.ip_addresses.push({
                 version: '4',
@@ -377,6 +602,184 @@ export default {
             this.form.ip_addresses.splice(index, 1);
         },
         
+        // 子网掩码与CIDR转换
+        onNetmaskChange(index) {
+            const ip = this.form.ip_addresses[index];
+            if (!ip.netmask) return;
+            
+            const cidr = this.netmaskToCidr(ip.netmask, ip.version);
+            if (cidr !== null) {
+                ip.cidr = cidr;
+                this.calculateGateway(index);
+            }
+        },
+        
+        onCidrChange(index) {
+            const ip = this.form.ip_addresses[index];
+            if (!ip.cidr) return;
+            
+            if (ip.version === '4') {
+                const netmask = this.cidrToNetmask(ip.cidr, ip.version);
+                if (netmask) {
+                    ip.netmask = netmask;
+                    this.calculateGateway(index);
+                }
+            } else {
+                // IPv6不需要子网掩码，但需要计算网关
+                this.calculateGateway(index);
+            }
+        },
+        
+        onIpAddressChange(index) {
+            const ip = this.form.ip_addresses[index];
+            if (!ip.address) return;
+            
+            // 检查是否包含CIDR格式 (如 94.72.140.3/24 或 2a01:8740:1:709::34c2/64)
+            const cidrMatch = ip.address.match(/^(.+?)\/(\d+)$/);
+            if (cidrMatch) {
+                const [, address, cidr] = cidrMatch;
+                ip.address = address;
+                ip.cidr = cidr;
+                
+                // 自动检测IP版本
+                this.detectIpVersion(index);
+                
+                // 根据版本设置子网掩码
+                if (ip.version === '4') {
+                    const netmask = this.cidrToNetmask(cidr, '4');
+                    if (netmask) {
+                        ip.netmask = netmask;
+                    }
+                } else {
+                    // IPv6不需要子网掩码
+                    ip.netmask = '';
+                }
+            } else {
+                // 自动检测IP版本
+                this.detectIpVersion(index);
+            }
+            
+            this.calculateGateway(index);
+        },
+        
+        onIpVersionChange(index) {
+            const ip = this.form.ip_addresses[index];
+            // 清空IP相关字段
+            const originalAddress = ip.address;
+            ip.gateway = '';
+            ip.netmask = '';
+            ip.cidr = '';
+            
+            // 如果原来有地址，重新处理以适应新版本
+            if (originalAddress) {
+                // 简单处理：如果地址格式不匹配当前版本，清空地址
+                if (ip.version === '4' && originalAddress.includes(':')) {
+                    ip.address = '';
+                } else if (ip.version === '6' && originalAddress.includes('.')) {
+                    ip.address = '';
+                } else {
+                    ip.address = originalAddress;
+                    this.onIpAddressChange(index);
+                }
+            }
+        },
+        
+        detectIpVersion(index) {
+            const ip = this.form.ip_addresses[index];
+            if (!ip.address) return;
+            
+            // 检测IP版本
+            if (ip.address.includes(':')) {
+                ip.version = '6';
+            } else if (ip.address.includes('.')) {
+                ip.version = '4';
+            }
+        },
+        
+        netmaskToCidr(netmask, version) {
+            if (version === '4') {
+                const parts = netmask.split('.');
+                if (parts.length !== 4) return null;
+                
+                let binary = '';
+                for (let part of parts) {
+                    const num = parseInt(part);
+                    if (isNaN(num) || num < 0 || num > 255) return null;
+                    binary += num.toString(2).padStart(8, '0');
+                }
+                
+                const match = binary.match(/^1+/);
+                return match ? match[0].length : null;
+            } else {
+                // IPv6 CIDR就是数字
+                const cidr = parseInt(netmask);
+                return (cidr >= 0 && cidr <= 128) ? cidr : null;
+            }
+        },
+        
+        cidrToNetmask(cidr, version) {
+            const cidrNum = parseInt(cidr);
+            if (isNaN(cidrNum)) return null;
+            
+            if (version === '4') {
+                if (cidrNum < 0 || cidrNum > 32) return null;
+                
+                let binary = '1'.repeat(cidrNum) + '0'.repeat(32 - cidrNum);
+                let parts = [];
+                for (let i = 0; i < 4; i++) {
+                    const part = binary.substr(i * 8, 8);
+                    parts.push(parseInt(part, 2));
+                }
+                return parts.join('.');
+            } else {
+                if (cidrNum < 0 || cidrNum > 128) return null;
+                return cidrNum.toString();
+            }
+        },
+        
+        calculateGateway(index) {
+            const ip = this.form.ip_addresses[index];
+            if (!ip.address || !ip.cidr) return;
+            
+            try {
+                const cidrNum = parseInt(ip.cidr);
+                if (isNaN(cidrNum)) return;
+                
+                if (ip.version === '4') {
+                    if (cidrNum < 0 || cidrNum > 32) return;
+                    
+                    const parts = ip.address.split('.');
+                    if (parts.length !== 4) return;
+                    
+                    let ipNum = 0;
+                    for (let i = 0; i < 4; i++) {
+                        ipNum = (ipNum << 8) + parseInt(parts[i]);
+                    }
+                    
+                    const mask = (-1 << (32 - cidrNum)) >>> 0;
+                    const network = ipNum & mask;
+                    const gateway = network + 1;
+                    
+                    const gatewayParts = [
+                        (gateway >>> 24) & 255,
+                        (gateway >>> 16) & 255,
+                        (gateway >>> 8) & 255,
+                        gateway & 255
+                    ];
+                    
+                    ip.gateway = gatewayParts.join('.');
+                } else {
+                    // IPv6 网关计算
+                    if (cidrNum < 0 || cidrNum > 128) return;
+                    
+                    this.calculateIPv6Gateway(index);
+                }
+            } catch (error) {
+                console.error('计算网关失败:', error);
+            }
+        },
+        
+        // IP块相关
         addIpBlock() {
             this.form.ip_blocks.push({
                 version: '4',
@@ -421,6 +824,149 @@ export default {
             }
         },
         
+        calculateIPv6Gateway(index) {
+            const ip = this.form.ip_addresses[index];
+            const cidrNum = parseInt(ip.cidr);
+            
+            if (!ip.address || cidrNum < 0 || cidrNum > 128) return;
+            
+            try {
+                // 展开IPv6地址
+                const expandedAddress = this.expandIPv6(ip.address);
+                if (!expandedAddress) return;
+                
+                // 将CIDR应用到地址上，计算网络地址
+                const networkAddress = this.applyIPv6CIDR(expandedAddress, cidrNum);
+                
+                // 网关通常是网络地址的第一个可用地址
+                const gatewayAddress = this.incrementIPv6(networkAddress);
+                
+                // 压缩网关地址
+                ip.gateway = this.compressIPv6(gatewayAddress);
+            } catch (error) {
+                console.error('IPv6网关计算失败:', error);
+                // 如果计算失败，使用简化方法
+                if (ip.address.includes(':')) {
+                    const parts = ip.address.split(':');
+                    const lastPart = parts[parts.length - 1];
+                    if (lastPart && !isNaN(parseInt(lastPart, 16))) {
+                        parts[parts.length - 1] = (parseInt(lastPart, 16) + 1).toString(16);
+                        ip.gateway = parts.join(':');
+                    }
+                }
+            }
+        },
+        
+        expandIPv6(address) {
+            // 处理压缩的IPv6地址
+            if (address.includes('::')) {
+                const parts = address.split('::');
+                const leftParts = parts[0].split(':');
+                const rightParts = parts[1] ? parts[1].split(':') : [];
+                
+                const totalParts = leftParts.length + rightParts.length;
+                const missingParts = 8 - totalParts;
+                
+                const middleParts = new Array(missingParts).fill('0');
+                const allParts = [...leftParts, ...middleParts, ...rightParts];
+                
+                return allParts.map(part => part.padStart(4, '0')).join(':');
+            } else {
+                // 没有压缩，只需要补全每段
+                const parts = address.split(':');
+                return parts.map(part => part.padStart(4, '0')).join(':');
+            }
+        },
+        
+        compressIPv6(address) {
+            // 压缩IPv6地址
+            const parts = address.split(':');
+            
+            // 移除前导零
+            const normalizedParts = parts.map(part => part.replace(/^0+/, '') || '0');
+            
+            // 找到最长的连续零序列
+            let maxZeroStart = -1;
+            let maxZeroLength = 0;
+            let currentZeroStart = -1;
+            let currentZeroLength = 0;
+            
+            for (let i = 0; i < normalizedParts.length; i++) {
+                if (normalizedParts[i] === '0') {
+                    if (currentZeroStart === -1) {
+                        currentZeroStart = i;
+                        currentZeroLength = 1;
+                    } else {
+                        currentZeroLength++;
+                    }
+                    
+                    if (currentZeroLength > maxZeroLength) {
+                        maxZeroLength = currentZeroLength;
+                        maxZeroStart = currentZeroStart;
+                    }
+                } else {
+                    currentZeroStart = -1;
+                    currentZeroLength = 0;
+                }
+            }
+            
+            // 构建压缩地址
+            if (maxZeroLength >= 2) {
+                const compressedParts = [
+                    ...normalizedParts.slice(0, maxZeroStart),
+                    '',
+                    ...normalizedParts.slice(maxZeroStart + maxZeroLength)
+                ];
+                
+                // 处理边界情况
+                if (maxZeroStart === 0) compressedParts.unshift('');
+                if (maxZeroStart + maxZeroLength === 8) compressedParts.push('');
+                
+                return compressedParts.join(':');
+            } else {
+                return normalizedParts.join(':');
+            }
+        },
+        
+        applyIPv6CIDR(address, cidr) {
+            // 将CIDR应用到IPv6地址，计算网络地址
+            const hexParts = address.split(':');
+            const binaryParts = hexParts.map(part => parseInt(part, 16).toString(2).padStart(16, '0'));
+            const fullBinary = binaryParts.join('');
+            
+            // 应用掩码
+            const maskedBinary = fullBinary.substring(0, cidr) + '0'.repeat(128 - cidr);
+            
+            // 转换回十六进制
+            const newHexParts = [];
+            for (let i = 0; i < 8; i++) {
+                const binaryPart = maskedBinary.substring(i * 16, (i + 1) * 16);
+                newHexParts.push(parseInt(binaryPart, 2).toString(16).padStart(4, '0'));
+            }
+            
+            return newHexParts.join(':');
+        },
+        
+        incrementIPv6(address) {
+            // IPv6地址加1
+            const parts = address.split(':');
+            const lastPart = parseInt(parts[7], 16) + 1;
+            
+            if (lastPart <= 0xFFFF) {
+                parts[7] = lastPart.toString(16).padStart(4, '0');
+            } else {
+                // 处理进位
+                let carry = 1;
+                for (let i = 7; i >= 0 && carry > 0; i--) {
+                    const current = parseInt(parts[i], 16) + carry;
+                    parts[i] = (current % 0x10000).toString(16).padStart(4, '0');
+                    carry = Math.floor(current / 0x10000);
+                }
+            }
+            
+            return parts.join(':');
+        },
+        
         resetForm() {
             this.form = {
                 type: '',
@@ -440,6 +986,11 @@ export default {
             this.domainsText = '';
             this.successMessage = '';
             this.errorMessage = '';
+            this.selectedProvider = null;
+            this.providerResults = [];
+            this.accountResults = [];
+            this.regionResults = [];
+            this.panelResults = [];
         }
     }
 }
