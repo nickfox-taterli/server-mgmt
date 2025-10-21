@@ -21,7 +21,7 @@ return new class extends Migration
             $table->unsignedTinyInteger('period_count')->default(1); // 如 3 months => monthly+3
             $table->date('start_date')->nullable();
             $table->date('next_due_date')->nullable();
-            $table->boolean('auto_renew')->default(true);   // 是否续费
+            $table->boolean('auto_renew')->default(false);  // 是否续费
             $table->enum('decision',['undecided','renew','cancel'])->default('undecided');
             $table->unsignedInteger('notify_mask')->default(0); // 已提醒位图 (1=30天,2=7天,4=1天,8=过期)
             

@@ -345,6 +345,91 @@
                 </button>
             </div>
 
+            <!-- 订阅信息 -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold text-gray-700">订阅信息</h2>
+                    <label class="flex items-center">
+                        <input v-model="hasSubscription" type="checkbox" class="mr-2">
+                        <span class="text-sm font-medium text-gray-700">启用订阅管理</span>
+                    </label>
+                </div>
+                
+                <div v-if="hasSubscription" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">币种</label>
+                            <select v-model="form.subscription.currency" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="CNY">人民币 (CNY)</option>
+                                <option value="USD">美元 (USD)</option>
+                                <option value="EUR">欧元 (EUR)</option>
+                                <option value="GBP">英镑 (GBP)</option>
+                                <option value="JPY">日元 (JPY)</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">价格</label>
+                            <input v-model.number="form.subscription.price" type="number" step="0.01" min="0"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">计费周期</label>
+                            <select v-model="form.subscription.billing_period" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="hourly">小时</option>
+                                <option value="daily">天</option>
+                                <option value="monthly">月</option>
+                                <option value="yearly">年</option>
+                                <option value="one_time">一次性</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div v-if="form.subscription.billing_period !== 'one_time'">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">周期数量</label>
+                            <input v-model.number="form.subscription.period_count" type="number" min="1" 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <p class="text-xs text-gray-500 mt-1">例如：3个月请填写3</p>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">开始日期</label>
+                            <input v-model="form.subscription.start_date" type="date"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">下次续费日期</label>
+                            <input v-model="form.subscription.next_due_date" type="date"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">续费决策</label>
+                            <select v-model="form.subscription.decision" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="undecided">未决定</option>
+                                <option value="renew">续费</option>
+                                <option value="cancel">取消</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <label class="flex items-center">
+                            <input v-model="form.subscription.auto_renew" type="checkbox" class="mr-2">
+                            <span class="text-sm font-medium text-gray-700">自动续费</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
             <!-- 提交按钮 -->
             <div class="flex justify-end space-x-4">
                 <button type="button" @click="resetForm" 
@@ -391,8 +476,16 @@ export default {
                 region_name: '',
                 specs: {},
                 ip_addresses: [],
-                ip_blocks: []
+                ip_blocks: [],
+                subscription: {
+                    currency: 'USD',
+                    billing_period: 'yearly',
+                    period_count: 1,
+                    decision: 'renew',
+                    auto_renew: true
+                }
             },
+            hasSubscription: true,
             domainsText: '',
             submitting: false,
             successMessage: '',
@@ -981,8 +1074,16 @@ export default {
                 region_name: '',
                 specs: {},
                 ip_addresses: [],
-                ip_blocks: []
+                ip_blocks: [],
+                subscription: {
+                    currency: 'USD',
+                    billing_period: 'yearly',
+                    period_count: 1,
+                    decision: 'renew',
+                    auto_renew: true
+                }
             };
+            this.hasSubscription = true;
             this.domainsText = '';
             this.successMessage = '';
             this.errorMessage = '';

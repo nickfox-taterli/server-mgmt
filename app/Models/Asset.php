@@ -63,4 +63,9 @@ class Asset extends Model
     {
         return $this->hasMany(IpBlock::class);
     }
+
+    public function subscription()
+    {
+        return $this->hasOne(Subscription::class);
+    }
 }

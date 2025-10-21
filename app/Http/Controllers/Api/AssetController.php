@@ -12,6 +12,7 @@ use App\Models\HostingSpec;
 use App\Models\EmailSpec;
 use App\Models\IpAddress;
 use App\Models\IpBlock;
+use App\Models\Subscription;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -34,6 +35,7 @@ class AssetController extends Controller
             'specs' => 'nullable|array',
             'ip_addresses' => 'nullable|array',
             'ip_blocks' => 'nullable|array',
+            'subscription' => 'nullable|array',
         ]);
 
         if ($validator->fails()) {
@@ -114,6 +116,19 @@ class AssetController extends Controller
                 foreach ($request->ip_blocks as $block) {
                     IpBlock::create(array_merge($block, ['asset_id' => $asset->id]));
                 }
+            }
+
+            // 处理订阅信息
+            if ($request->subscription && is_array($request->subscription)) {
+                $subscriptionData = $request->subscription;
+                
+                // 处理价格（转换为分）
+                if (isset($subscriptionData['price'])) {
+                    $subscriptionData['price_cents'] = (int) round($subscriptionData['price'] * 100);
+                    unset($subscriptionData['price']);
+                }
+                
+                Subscription::create(array_merge($subscriptionData, ['asset_id' => $asset->id]));
             }
 
             DB::commit();
@@ -209,7 +224,7 @@ class AssetController extends Controller
 
     public function index()
     {
-        $assets = Asset::with(['provider', 'providerAccount', 'region', 'serverSpec', 'hostingSpec', 'emailSpec', 'ipAddresses', 'ipBlocks'])->get();
+        $assets = Asset::with(['provider', 'providerAccount', 'region', 'serverSpec', 'hostingSpec', 'emailSpec', 'ipAddresses', 'ipBlocks', 'subscription'])->get();
         return response()->json($assets);
     }
 }

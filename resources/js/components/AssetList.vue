@@ -1,8 +1,8 @@
 <template>
-    <div class="container mx-auto p-6 max-w-6xl">
+    <div class="container mx-auto p-6 max-w-7xl">
         <div class="flex justify-between items-center mb-6">
             <h1 class="text-3xl font-bold text-gray-800">资产列表</h1>
-            <a href="/assets/create" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+            <a href="/assets/create" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
                 添加新资产
             </a>
         </div>
@@ -13,86 +13,198 @@
         </div>
 
         <!-- 错误消息 -->
-        <div v-if="errorMessage" class="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
+        <div v-if="errorMessage" class="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
             {{ errorMessage }}
         </div>
 
         <!-- 资产列表 -->
-        <div v-if="!loading && !errorMessage" class="space-y-4">
-            <div v-if="assets.length === 0" class="text-center py-8 bg-gray-50 rounded-lg">
-                <p class="text-gray-600">暂无资产记录</p>
-                <a href="/assets/create" class="inline-block mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+        <div v-if="!loading && !errorMessage" class="space-y-6">
+            <div v-if="assets.length === 0" class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                <p class="text-gray-600 text-lg">暂无资产记录</p>
+                <a href="/assets/create" class="inline-block mt-4 px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
                     添加第一个资产
                 </a>
             </div>
 
-            <div v-for="asset in assets" :key="asset.id" class="bg-white p-6 rounded-lg shadow-md">
-                <div class="flex justify-between items-start mb-4">
-                    <div>
-                        <h3 class="text-xl font-semibold text-gray-800">{{ asset.name }}</h3>
-                        <span class="inline-block px-2 py-1 text-sm rounded" :class="getTypeClass(asset.type)">
-                            {{ getTypeLabel(asset.type) }}
-                        </span>
-                    </div>
-                    <div class="text-right text-sm text-gray-600">
-                        <p>创建时间: {{ formatDate(asset.created_at) }}</p>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <!-- 基本信息 -->
-                    <div>
-                        <h4 class="font-semibold text-gray-700 mb-2">基本信息</h4>
-                        <p v-if="asset.purpose" class="text-sm text-gray-600">用途: {{ asset.purpose }}</p>
-                        <p v-if="asset.notes" class="text-sm text-gray-600">备注: {{ asset.notes }}</p>
-                    </div>
-
-                    <!-- 供应商信息 -->
-                    <div v-if="asset.provider">
-                        <h4 class="font-semibold text-gray-700 mb-2">供应商信息</h4>
-                        <p class="text-sm text-gray-600">供应商: {{ asset.provider.name }}</p>
-                        <p v-if="asset.providerAccount" class="text-sm text-gray-600">账号: {{ asset.providerAccount.account_name }}</p>
-                        <p v-if="asset.region" class="text-sm text-gray-600">地区: {{ asset.region.name }} ({{ asset.region.code }})</p>
-                    </div>
-
-                    <!-- 规格信息 -->
-                    <div v-if="hasSpecs(asset)">
-                        <h4 class="font-semibold text-gray-700 mb-2">规格信息</h4>
-                        <div v-if="asset.serverSpec" class="text-sm text-gray-600">
-                            <p>CPU: {{ asset.serverSpec.vcpu }}核</p>
-                            <p>内存: {{ asset.serverSpec.ram_mb }}MB</p>
-                            <p>磁盘: {{ asset.serverSpec.disk_gb }}GB</p>
-                        </div>
-                        <div v-else-if="asset.hostingSpec" class="text-sm text-gray-600">
-                            <p>磁盘空间: {{ asset.hostingSpec.disk_mb }}MB</p>
-                            <p>带宽: {{ asset.hostingSpec.bandwidth_gb }}GB</p>
-                            <p v-if="asset.hostingSpec.panel">控制面板: {{ asset.hostingSpec.panel }}</p>
-                        </div>
-                        <div v-else-if="asset.emailSpec" class="text-sm text-gray-600">
-                            <p>邮箱配额: {{ asset.emailSpec.mailbox_quota_mb }}MB</p>
+            <div v-for="asset in assets" :key="asset.id" class="bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+                <!-- 卡片头部 -->
+                <div class="p-6 border-b border-gray-100">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-3 mb-2">
+                                <h3 class="text-xl font-semibold text-gray-900">{{ asset.name }}</h3>
+                                <span class="inline-flex items-center px-3 py-1 text-sm font-medium rounded-full" :class="getTypeClass(asset.type)">
+                                    {{ getTypeLabel(asset.type) }}
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-4 text-sm text-gray-500">
+                                <span>创建时间: {{ formatDate(asset.created_at) }}</span>
+                                <span v-if="asset.updated_at && asset.updated_at !== asset.created_at">
+                                    更新时间: {{ formatDate(asset.updated_at) }}
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- IP地址信息 -->
-                <div v-if="asset.ipAddresses && asset.ipAddresses.length > 0" class="mt-4">
-                    <h4 class="font-semibold text-gray-700 mb-2">IP地址</h4>
-                    <div class="flex flex-wrap gap-2">
-                        <span v-for="ip in asset.ipAddresses" :key="ip.id" 
-                              class="px-2 py-1 bg-gray-100 text-sm rounded">
-                            {{ ip.address }} <span v-if="ip.is_primary" class="text-blue-600">(主)</span>
-                        </span>
-                    </div>
-                </div>
+                <!-- 卡片内容 -->
+                <div class="p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- 基础信息 -->
+                        <div class="space-y-3">
+                            <h4 class="text-sm font-semibold text-gray-900 uppercase tracking-wider">基础信息</h4>
+                            <div class="space-y-2">
+                                <div class="flex items-start">
+                                    <span class="text-sm font-medium text-gray-700 w-12">用途:</span>
+                                    <span class="text-sm" :class="asset.purpose ? 'text-gray-900' : 'text-gray-400 italic'">
+                                        {{ asset.purpose || '未填写用途' }}
+                                    </span>
+                                </div>
+                                <div class="flex items-start">
+                                    <span class="text-sm font-medium text-gray-700 w-12">备注:</span>
+                                    <span class="text-sm" :class="asset.notes ? 'text-gray-900' : 'text-gray-400 italic'">
+                                        {{ asset.notes || '未填写备注' }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
 
-                <!-- IP块信息 -->
-                <div v-if="asset.ipBlocks && asset.ipBlocks.length > 0" class="mt-4">
-                    <h4 class="font-semibold text-gray-700 mb-2">IP块</h4>
-                    <div class="flex flex-wrap gap-2">
-                        <span v-for="block in asset.ipBlocks" :key="block.id" 
-                              class="px-2 py-1 bg-gray-100 text-sm rounded">
-                            {{ block.cidr }}
-                        </span>
+                        <!-- 供应商信息 -->
+                        <div class="space-y-3">
+                            <h4 class="text-sm font-semibold text-gray-900 uppercase tracking-wider">供应商信息</h4>
+                            <div class="space-y-2" v-if="asset.provider">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-medium text-gray-700">名称:</span>
+                                    <a v-if="asset.provider.url" 
+                                       :href="asset.provider.url" 
+                                       target="_blank" 
+                                       class="text-sm text-blue-600 hover:text-blue-800 hover:underline transition-colors">
+                                        {{ asset.provider.name }}
+                                    </a>
+                                    <span v-else class="text-sm text-gray-900">
+                                        {{ asset.provider.name }}
+                                    </span>
+                                </div>
+                                <div v-if="asset.providerAccount" class="flex items-center gap-2">
+                                    <span class="text-sm font-medium text-gray-700">账号:</span>
+                                    <span class="text-sm text-gray-900">{{ asset.providerAccount.account_name }}</span>
+                                </div>
+                                <div v-if="asset.region" class="flex items-center gap-2">
+                                    <span class="text-sm font-medium text-gray-700">地区:</span>
+                                    <span class="text-sm text-gray-900">{{ asset.region.name }} ({{ asset.region.code }})</span>
+                                </div>
+                            </div>
+                            <div v-else class="text-sm text-gray-400 italic">未关联供应商</div>
+                        </div>
+
+                        <!-- 规格信息 -->
+                        <div class="space-y-3">
+                            <h4 class="text-sm font-semibold text-gray-900 uppercase tracking-wider">规格信息</h4>
+                            <div class="space-y-2">
+                                <!-- 服务器规格 -->
+                                <div v-if="asset.server_spec" class="text-sm space-y-1">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">CPU:</span>
+                                        <span class="font-medium text-gray-900">{{ asset.server_spec.vcpu }} 核</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">内存:</span>
+                                        <span class="font-medium text-gray-900">{{ asset.server_spec.ram_mb }} MB</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">磁盘:</span>
+                                        <span class="font-medium text-gray-900">{{ asset.server_spec.disk_gb }} GB</span>
+                                    </div>
+                                    <div v-if="asset.server_spec.bandwidth_gb" class="flex justify-between">
+                                        <span class="text-gray-600">带宽:</span>
+                                        <span class="font-medium text-gray-900">{{ asset.server_spec.bandwidth_gb }} GB</span>
+                                    </div>
+                                    <div v-if="asset.server_spec.port_mbps" class="flex justify-between">
+                                        <span class="text-gray-600">端口:</span>
+                                        <span class="font-medium text-gray-900">{{ asset.server_spec.port_mbps }} Mbps</span>
+                                    </div>
+                                </div>
+                                <!-- 虚拟主机规格 -->
+                                <div v-else-if="asset.hosting_spec" class="text-sm space-y-1">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">磁盘空间:</span>
+                                        <span class="font-medium text-gray-900">{{ asset.hosting_spec.disk_mb }} MB</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">带宽:</span>
+                                        <span class="font-medium text-gray-900">{{ asset.hosting_spec.bandwidth_gb }} GB</span>
+                                    </div>
+                                    <div v-if="asset.hosting_spec.panel" class="flex justify-between">
+                                        <span class="text-gray-600">控制面板:</span>
+                                        <span class="font-medium text-gray-900">{{ asset.hosting_spec.panel }}</span>
+                                    </div>
+                                    <div v-if="asset.hosting_spec.domains && asset.hosting_spec.domains.length > 0" class="flex justify-between">
+                                        <span class="text-gray-600">域名:</span>
+                                        <span class="font-medium text-gray-900">{{ asset.hosting_spec.domains.join(', ') }}</span>
+                                    </div>
+                                </div>
+                                <!-- 邮箱规格 -->
+                                <div v-else-if="asset.email_spec" class="text-sm space-y-1">
+                                    <div v-if="asset.email_spec.mailbox_quota_mb" class="flex justify-between">
+                                        <span class="text-gray-600">邮箱配额:</span>
+                                        <span class="font-medium text-gray-900">{{ asset.email_spec.mailbox_quota_mb }} MB</span>
+                                    </div>
+                                    <div v-if="asset.email_spec.mailbox_count" class="flex justify-between">
+                                        <span class="text-gray-600">邮箱数量:</span>
+                                        <span class="font-medium text-gray-900">{{ asset.email_spec.mailbox_count }}</span>
+                                    </div>
+                                    <div v-if="asset.email_spec.forwarding_enabled" class="flex justify-between">
+                                        <span class="text-gray-600">邮件转发:</span>
+                                        <span class="font-medium text-gray-900">{{ asset.email_spec.forwarding_enabled ? '启用' : '禁用' }}</span>
+                                    </div>
+                                </div>
+                                <!-- IP块规格 -->
+                                <div v-else-if="asset.ip_blocks && asset.ip_blocks.length > 0" class="text-sm space-y-1">
+                                    <div v-for="block in asset.ip_blocks" :key="block.id" class="flex justify-between">
+                                        <span class="text-gray-600">IP块:</span>
+                                        <span class="font-medium text-gray-900">{{ block.cidr }}</span>
+                                    </div>
+                                </div>
+                                <div v-else class="text-sm text-gray-400 italic">无规格信息</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- IP地址信息 (仅对服务器类型显示) -->
+                    <div v-if="asset.type === 'server' && asset.ip_addresses && asset.ip_addresses.length > 0" class="mt-6 pt-6 border-t border-gray-100">
+                        <h4 class="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-3">IP地址</h4>
+                        <div class="flex flex-wrap gap-2">
+                            <span v-for="ip in asset.ip_addresses" :key="ip.id" 
+                                  class="inline-flex items-center px-3 py-1 text-sm rounded-lg transition-all"
+                                  :class="ip.is_primary ? 'bg-blue-100 text-blue-800 font-medium border border-blue-200' : 'bg-gray-100 text-gray-700'">
+                                {{ ip.address }}
+                                <span v-if="ip.is_primary" class="ml-1 text-xs bg-blue-600 text-white px-1.5 py-0.5 rounded">主</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 订阅信息 -->
+                    <div v-if="asset.subscription" class="mt-6 pt-6 border-t border-gray-100">
+                        <h4 class="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-3">订阅信息</h4>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">到期时间:</span>
+                                <span class="text-sm font-medium" :class="getDaysUntilDueClass(getDaysUntilDue(asset.subscription.next_due_date))">
+                                    {{ formatDate(asset.subscription.next_due_date) }}
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">价格:</span>
+                                <span class="text-sm font-medium text-gray-900">{{ formatPrice(asset.subscription) }}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">续费决定:</span>
+                                <span class="inline-flex items-center px-2 py-1 text-xs font-medium rounded"
+                                      :class="getRenewalDecisionClass(asset.subscription.decision)">
+                                    {{ getRenewalDecisionLabel(asset.subscription.decision) }}
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -161,7 +273,75 @@ export default {
         },
         
         hasSpecs(asset) {
-            return asset.serverSpec || asset.hostingSpec || asset.emailSpec;
+            return asset.server_spec || asset.hosting_spec || asset.email_spec;
+        },
+        
+        getDaysUntilDueClass(days) {
+            if (days === null || days === undefined) {
+                return 'text-gray-500';
+            }
+            if (days < 0) {
+                return 'text-red-600 font-semibold';
+            }
+            if (days === 0) {
+                return 'text-red-600 font-semibold';
+            }
+            if (days <= 7) {
+                return 'text-orange-600 font-medium';
+            }
+            if (days <= 30) {
+                return 'text-yellow-600';
+            }
+            return 'text-green-600';
+        },
+        
+        getDaysUntilDue(nextDueDate) {
+            if (!nextDueDate) return null;
+            const due = new Date(nextDueDate);
+            const now = new Date();
+            const diffTime = due - now;
+            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        },
+        
+        formatPrice(subscription) {
+            if (!subscription) return '';
+            const price = subscription.price_cents / 100;
+            const currency = subscription.currency || 'USD';
+            
+            let period = '';
+            switch (subscription.billing_period) {
+                case 'monthly':
+                    period = '/月';
+                    break;
+                case 'yearly':
+                    period = '/年';
+                    break;
+                case 'quarterly':
+                    period = '/季度';
+                    break;
+                default:
+                    period = '';
+            }
+            
+            return `${currency} ${price}${period}`;
+        },
+        
+        getRenewalDecisionLabel(decision) {
+            const labels = {
+                'renew': '续费',
+                'cancel': '取消',
+                'undecided': '未决定'
+            };
+            return labels[decision] || decision;
+        },
+        
+        getRenewalDecisionClass(decision) {
+            const classes = {
+                'renew': 'bg-green-100 text-green-800',
+                'cancel': 'bg-red-100 text-red-800',
+                'undecided': 'bg-yellow-100 text-yellow-800'
+            };
+            return classes[decision] || 'bg-gray-100 text-gray-800';
         }
     }
 }
