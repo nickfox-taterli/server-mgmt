@@ -2,21 +2,35 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AssetController;
+use App\Http\Controllers\AuthController;
 
-Route::get('/', function () {
-    return view('hello');
-});
+// 游戏页面路由（无需认证）
+Route::get('/game', function () {
+    return view('game');
+})->name('game.page');
 
-Route::get('/assets', function () {
-    return view('assets');
-});
+// 魔术链接路由
+Route::get('/magic-link/{token}', [AuthController::class, 'handleMagicLink'])->name('magic.link');
 
-Route::get('/assets/create', function () {
-    return view('asset-create');
+// 需要认证的路由
+Route::middleware('auth.token')->group(function () {
+    Route::get('/', function () {
+        return view('hello');
+    });
+
+    Route::get('/assets', function () {
+        return view('assets');
+    });
+
+    Route::get('/assets/create', function () {
+        return view('asset-create');
+    });
 });
 
 // API路由 - 不使用web中间件以避免CSRF问题
 Route::prefix('api')->group(function () {
+    Route::get('/magic-link', [AuthController::class, 'generateMagicLink']);
+    
     Route::get('/providers', [AssetController::class, 'getProviders']);
     Route::get('/providers/search', [AssetController::class, 'searchProviders']);
     Route::get('/accounts/search', [AssetController::class, 'searchAccounts']);

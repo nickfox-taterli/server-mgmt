@@ -224,7 +224,12 @@ class AssetController extends Controller
 
     public function index(Request $request)
     {
-        $query = Asset::with(['provider', 'providerAccount', 'region', 'serverSpec', 'hostingSpec', 'emailSpec', 'ipAddresses', 'ipBlocks', 'subscription'])
+        $query = Asset::with(['provider', 'providerAccount', 'region', 'serverSpec', 'hostingSpec', 'emailSpec', 'ipAddresses' => function($query) {
+            // IP地址排序：主IP优先，然后IPv4在IPv6之前
+            $query->orderBy('is_primary', 'desc')
+                  ->orderByRaw("CASE WHEN version = 4 THEN 0 ELSE 1 END")
+                  ->orderBy('address');
+        }, 'ipBlocks', 'subscription'])
             ->whereNull('deleted_at'); // 只显示未删除的资产
 
         // 搜索功能
@@ -280,7 +285,12 @@ class AssetController extends Controller
 
     public function show($id)
     {
-        $asset = Asset::with(['provider', 'providerAccount', 'region', 'serverSpec', 'hostingSpec', 'emailSpec', 'ipAddresses', 'ipBlocks', 'subscription'])
+        $asset = Asset::with(['provider', 'providerAccount', 'region', 'serverSpec', 'hostingSpec', 'emailSpec', 'ipAddresses' => function($query) {
+            // IP地址排序：主IP优先，然后IPv4在IPv6之前
+            $query->orderBy('is_primary', 'desc')
+                  ->orderByRaw("CASE WHEN version = 4 THEN 0 ELSE 1 END")
+                  ->orderBy('address');
+        }, 'ipBlocks', 'subscription'])
             ->find($id);
         
         if (!$asset) {

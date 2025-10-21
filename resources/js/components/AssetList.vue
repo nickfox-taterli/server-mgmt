@@ -106,6 +106,10 @@
                                         {{ asset.notes || '未填写备注' }}
                                     </span>
                                 </div>
+                                <div v-if="asset.providerAccount" class="flex items-start">
+                                    <span class="text-sm font-medium text-gray-700 w-12">邮箱:</span>
+                                    <span class="text-sm text-gray-900">{{ asset.providerAccount.account_name }}</span>
+                                </div>
                             </div>
                         </div>
 
@@ -115,8 +119,8 @@
                             <div class="space-y-2" v-if="asset.provider">
                                 <div class="flex items-center gap-2">
                                     <span class="text-sm font-medium text-gray-700">名称:</span>
-                                    <a v-if="asset.provider.url" 
-                                       :href="asset.provider.url" 
+                                    <a v-if="asset.provider.website" 
+                                       :href="asset.provider.website" 
                                        target="_blank" 
                                        class="text-sm text-blue-600 hover:text-blue-800 hover:underline transition-colors">
                                         {{ asset.provider.name }}

@@ -502,7 +502,7 @@ export default {
                     billing_period: 'yearly',
                     period_count: 1,
                     decision: 'renew',
-                    auto_renew: true
+                    auto_renew: false
                 }
             },
             hasSubscription: true,
@@ -662,8 +662,8 @@ export default {
                         price: asset.subscription.price_cents / 100,
                         billing_period: asset.subscription.billing_period || 'yearly',
                         period_count: asset.subscription.period_count || 1,
-                        start_date: asset.subscription.start_date || '',
-                        next_due_date: asset.subscription.next_due_date || '',
+                        start_date: this.formatDateForInput(asset.subscription.start_date),
+                        next_due_date: this.formatDateForInput(asset.subscription.next_due_date),
                         decision: asset.subscription.decision || 'renew',
                         auto_renew: asset.subscription.auto_renew || false
                     };
@@ -1348,6 +1348,33 @@ export default {
             return parts.join(':');
         },
         
+        formatDateForInput(dateString) {
+            if (!dateString) return '';
+            
+            // 如果日期已经是 YYYY-MM-DD 格式，直接返回
+            if (dateString.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                return dateString;
+            }
+            
+            // 尝试解析日期并格式化为 YYYY-MM-DD
+            try {
+                const date = new Date(dateString);
+                if (isNaN(date.getTime())) {
+                    return '';
+                }
+                
+                // 获取年月日并补零
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                
+                return `${year}-${month}-${day}`;
+            } catch (error) {
+                console.error('日期格式化失败:', error);
+                return '';
+            }
+        },
+        
         resetForm() {
             this.form = {
                 type: '',
@@ -1368,7 +1395,7 @@ export default {
                     billing_period: 'yearly',
                     period_count: 1,
                     decision: 'renew',
-                    auto_renew: true
+                    auto_renew: false
                 }
             };
             this.hasSubscription = true;
