@@ -106,9 +106,9 @@
                                         {{ asset.notes || '未填写备注' }}
                                     </span>
                                 </div>
-                                <div v-if="asset.providerAccount" class="flex items-start">
-                                    <span class="text-sm font-medium text-gray-700 w-12">邮箱:</span>
-                                    <span class="text-sm text-gray-900">{{ asset.providerAccount.account_name }}</span>
+                                <div v-if="asset.provider_account" class="flex items-start">
+                                    <span class="text-sm font-medium text-gray-700 w-12">账号:</span>
+                                    <span class="text-sm text-gray-900">{{ asset.provider_account.account_name }}</span>
                                 </div>
                             </div>
                         </div>
@@ -129,9 +129,9 @@
                                         {{ asset.provider.name }}
                                     </span>
                                 </div>
-                                <div v-if="asset.providerAccount" class="flex items-center gap-2">
+                                <div v-if="asset.provider_account" class="flex items-center gap-2">
                                     <span class="text-sm font-medium text-gray-700">账号:</span>
-                                    <span class="text-sm text-gray-900">{{ asset.providerAccount.account_name }}</span>
+                                    <span class="text-sm text-gray-900">{{ asset.provider_account.account_name }}</span>
                                 </div>
                                 <div v-if="asset.region" class="flex items-center gap-2">
                                     <span class="text-sm font-medium text-gray-700">地区:</span>
