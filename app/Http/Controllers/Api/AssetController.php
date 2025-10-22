@@ -26,9 +26,9 @@ class AssetController extends Controller
             'name' => 'required|string|max:255',
             'purpose' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
-            'provider_name' => 'nullable|string|max:255',
+            'provider_name' => 'required|string|max:255',
             'provider_website' => 'nullable|string|max:255',
-            'account_name' => 'nullable|string|max:255',
+            'account_name' => 'required|string|max:255',
             'account_note' => 'nullable|string',
             'region_code' => 'nullable|string|max:50',
             'region_name' => 'nullable|string|max:255',
@@ -54,16 +54,29 @@ class AssetController extends Controller
                 );
             }
 
-            // 处理供应商账号
-            $providerAccount = null;
-            if ($provider && $request->account_name) {
-                $providerAccount = ProviderAccount::firstOrCreate(
-                    [
-                        'provider_id' => $provider->id,
-                        'account_name' => $request->account_name
-                    ],
-                    ['note' => $request->account_note]
-                );
+            // 处理供应商账号 - 必须有账号名称
+            if (!$provider || !$request->account_name) {
+                throw new \Exception('供应商名称和账号名称为必填项');
+            }
+            
+            // 查找现有账号
+            $providerAccount = ProviderAccount::where('provider_id', $provider->id)
+                ->where('account_name', $request->account_name)
+                ->first();
+            
+            if ($providerAccount) {
+                // 如果账号已存在，更新备注
+                if ($request->account_note) {
+                    $providerAccount->note = $request->account_note;
+                    $providerAccount->save();
+                }
+            } else {
+                // 创建新账号
+                $providerAccount = ProviderAccount::create([
+                    'provider_id' => $provider->id,
+                    'account_name' => $request->account_name,
+                    'note' => $request->account_note
+                ]);
             }
 
             // 处理地区
@@ -307,9 +320,9 @@ class AssetController extends Controller
             'name' => 'required|string|max:255',
             'purpose' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
-            'provider_name' => 'nullable|string|max:255',
+            'provider_name' => 'required|string|max:255',
             'provider_website' => 'nullable|string|max:255',
-            'account_name' => 'nullable|string|max:255',
+            'account_name' => 'required|string|max:255',
             'account_note' => 'nullable|string',
             'region_code' => 'nullable|string|max:50',
             'region_name' => 'nullable|string|max:255',
@@ -340,16 +353,29 @@ class AssetController extends Controller
                 );
             }
 
-            // 处理供应商账号
-            $providerAccount = null;
-            if ($provider && $request->account_name) {
-                $providerAccount = ProviderAccount::firstOrCreate(
-                    [
-                        'provider_id' => $provider->id,
-                        'account_name' => $request->account_name
-                    ],
-                    ['note' => $request->account_note]
-                );
+            // 处理供应商账号 - 必须有账号名称
+            if (!$provider || !$request->account_name) {
+                throw new \Exception('供应商名称和账号名称为必填项');
+            }
+            
+            // 查找现有账号
+            $providerAccount = ProviderAccount::where('provider_id', $provider->id)
+                ->where('account_name', $request->account_name)
+                ->first();
+            
+            if ($providerAccount) {
+                // 如果账号已存在，更新备注
+                if ($request->account_note) {
+                    $providerAccount->note = $request->account_note;
+                    $providerAccount->save();
+                }
+            } else {
+                // 创建新账号
+                $providerAccount = ProviderAccount::create([
+                    'provider_id' => $provider->id,
+                    'account_name' => $request->account_name,
+                    'note' => $request->account_note
+                ]);
             }
 
             // 处理地区

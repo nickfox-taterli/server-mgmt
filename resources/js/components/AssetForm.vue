@@ -57,13 +57,15 @@
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="relative">
-                        <label class="block text-sm font-medium text-gray-700 mb-2">供应商名称</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">供应商名称 <span class="text-red-500">*</span></label>
                         <input v-model="form.provider_name" 
                                @input="searchProviders" 
                                @focus="showProviderDropdown = true"
                                @blur="hideProviderDropdown"
                                type="text"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               :class="{'border-red-500': errors.provider_name}">
+                        <p v-if="errors.provider_name" class="mt-1 text-sm text-red-600">{{ errors.provider_name }}</p>
                         
                         <!-- 供应商下拉列表 -->
                         <div v-if="showProviderDropdown && providerResults.length > 0" 
@@ -86,13 +88,15 @@
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                     <div class="relative">
-                        <label class="block text-sm font-medium text-gray-700 mb-2">账号名称</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">账号名称 <span class="text-red-500">*</span></label>
                         <input v-model="form.account_name" 
                                @input="searchAccounts"
                                @focus="showAccountDropdown = true"
                                @blur="hideAccountDropdown"
                                type="text"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               :class="{'border-red-500': errors.account_name}">
+                        <p v-if="errors.account_name" class="mt-1 text-sm text-red-600">{{ errors.account_name }}</p>
                         
                         <!-- 账号下拉列表 -->
                         <div v-if="showAccountDropdown && accountResults.length > 0" 
@@ -456,6 +460,9 @@
                 <p class="font-medium">请完成以下必填项：</p>
                 <ul class="mt-2 list-disc list-inside text-sm">
                     <li v-if="!form.type">请选择资产类型</li>
+                    <li v-if="!form.name.trim()">请输入资产名称</li>
+                    <li v-if="!form.provider_name.trim()">请输入供应商名称</li>
+                    <li v-if="!form.account_name.trim()">请输入账号名称</li>
                     <li v-if="form.type === 'server' && !hasPrimaryIp">服务器类型必须有一个主IP地址</li>
                 </ul>
             </div>
@@ -545,6 +552,16 @@ export default {
                 return false;
             }
             
+            // 必须填写供应商名称
+            if (!this.form.provider_name.trim()) {
+                return false;
+            }
+            
+            // 必须填写账号名称
+            if (!this.form.account_name.trim()) {
+                return false;
+            }
+            
             // 服务器类型必须有主IP
             if (this.form.type === 'server' && !this.hasPrimaryIp) {
                 return false;
@@ -602,9 +619,9 @@ export default {
                     this.selectedProvider = asset.provider;
                 }
                 
-                if (asset.providerAccount) {
-                    this.form.account_name = asset.providerAccount.account_name;
-                    this.form.account_note = asset.providerAccount.note || '';
+                if (asset.provider_account) {
+                    this.form.account_name = asset.provider_account.account_name;
+                    this.form.account_note = asset.provider_account.note || '';
                 }
                 
                 if (asset.region) {
@@ -733,12 +750,9 @@ export default {
             clearTimeout(this.searchTimeout);
             this.searchTimeout = setTimeout(() => {
                 if (this.form.account_name.length > 0) {
-                    const params = { q: this.form.account_name };
-                    if (this.selectedProvider) {
-                        params.provider_id = this.selectedProvider.id;
-                    }
-                    
-                    window.axios.get('/api/accounts/search', { params })
+                    window.axios.get('/api/accounts/search', {
+                        params: { q: this.form.account_name }
+                    })
                         .then(response => {
                             this.accountResults = response.data;
                         })
@@ -1056,6 +1070,24 @@ export default {
                 this.errors.name = '资产名称至少需要2个字符';
             } else if (this.form.name.trim().length > 255) {
                 this.errors.name = '资产名称不能超过255个字符';
+            }
+            
+            // 验证供应商名称
+            if (!this.form.provider_name.trim()) {
+                this.errors.provider_name = '请输入供应商名称';
+            } else if (this.form.provider_name.trim().length < 2) {
+                this.errors.provider_name = '供应商名称至少需要2个字符';
+            } else if (this.form.provider_name.trim().length > 255) {
+                this.errors.provider_name = '供应商名称不能超过255个字符';
+            }
+            
+            // 验证账号名称
+            if (!this.form.account_name.trim()) {
+                this.errors.account_name = '请输入账号名称';
+            } else if (this.form.account_name.trim().length < 2) {
+                this.errors.account_name = '账号名称至少需要2个字符';
+            } else if (this.form.account_name.trim().length > 255) {
+                this.errors.account_name = '账号名称不能超过255个字符';
             }
             
             // 验证服务器类型的IP地址
