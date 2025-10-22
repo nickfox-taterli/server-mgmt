@@ -21,10 +21,9 @@ return new class extends Migration
         Schema::create('provider_accounts', function (Blueprint $table) {
             $table->id();
             $table->foreignId('provider_id')->constrained()->cascadeOnDelete();
-            $table->string('account_name');                 // 账号标识（登录邮箱/别名），不存密码
+            $table->string('account_name')->unique();       // 账号标识（登录邮箱/别名），全局唯一，不存密码
             $table->string('note')->nullable();
             $table->timestamps();
-            $table->unique(['provider_id','account_name']);
         });
 
         Schema::create('regions', function (Blueprint $table) {

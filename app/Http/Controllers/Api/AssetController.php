@@ -59,17 +59,12 @@ class AssetController extends Controller
                 throw new \Exception('供应商名称和账号名称为必填项');
             }
             
-            // 查找现有账号
-            $providerAccount = ProviderAccount::where('provider_id', $provider->id)
-                ->where('account_name', $request->account_name)
-                ->first();
+            // 查找现有账号（全局查找，不管属于哪个供应商）
+            $providerAccount = ProviderAccount::where('account_name', $request->account_name)->first();
             
             if ($providerAccount) {
-                // 如果账号已存在，更新备注
-                if ($request->account_note) {
-                    $providerAccount->note = $request->account_note;
-                    $providerAccount->save();
-                }
+                // 如果账号已存在，直接引用，不更新任何信息
+                // 账号与供应商无关，保持原有关联
             } else {
                 // 创建新账号
                 $providerAccount = ProviderAccount::create([
@@ -81,12 +76,9 @@ class AssetController extends Controller
 
             // 处理地区
             $region = null;
-            if ($provider && $request->region_code) {
+            if ($request->region_code) {
                 $region = Region::firstOrCreate(
-                    [
-                        'provider_id' => $provider->id,
-                        'code' => $request->region_code
-                    ],
+                    ['code' => $request->region_code],
                     ['name' => $request->region_name]
                 );
             }
@@ -159,7 +151,7 @@ class AssetController extends Controller
 
     public function getProviders()
     {
-        $providers = Provider::with('accounts', 'regions')->get();
+        $providers = Provider::with('accounts')->get();
         return response()->json($providers);
     }
 
@@ -191,16 +183,11 @@ class AssetController extends Controller
     public function searchRegions(Request $request)
     {
         $query = $request->get('q');
-        $providerId = $request->get('provider_id');
         
-        $regions = Region::with('provider')
-            ->where('code', 'LIKE', "%{$query}%");
+        $regions = Region::where('code', 'LIKE', "%{$query}%")
+            ->select('id', 'code', 'name')
+            ->get();
             
-        if ($providerId) {
-            $regions->where('provider_id', $providerId);
-        }
-        
-        $regions = $regions->select('id', 'provider_id', 'code', 'name')->get();
         return response()->json($regions);
     }
 
@@ -358,17 +345,12 @@ class AssetController extends Controller
                 throw new \Exception('供应商名称和账号名称为必填项');
             }
             
-            // 查找现有账号
-            $providerAccount = ProviderAccount::where('provider_id', $provider->id)
-                ->where('account_name', $request->account_name)
-                ->first();
+            // 查找现有账号（全局查找，不管属于哪个供应商）
+            $providerAccount = ProviderAccount::where('account_name', $request->account_name)->first();
             
             if ($providerAccount) {
-                // 如果账号已存在，更新备注
-                if ($request->account_note) {
-                    $providerAccount->note = $request->account_note;
-                    $providerAccount->save();
-                }
+                // 如果账号已存在，直接引用，不更新任何信息
+                // 账号与供应商无关，保持原有关联
             } else {
                 // 创建新账号
                 $providerAccount = ProviderAccount::create([
@@ -380,12 +362,9 @@ class AssetController extends Controller
 
             // 处理地区
             $region = null;
-            if ($provider && $request->region_code) {
+            if ($request->region_code) {
                 $region = Region::firstOrCreate(
-                    [
-                        'provider_id' => $provider->id,
-                        'code' => $request->region_code
-                    ],
+                    ['code' => $request->region_code],
                     ['name' => $request->region_name]
                 );
             }

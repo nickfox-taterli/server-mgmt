@@ -443,6 +443,18 @@
                 </div>
             </div>
 
+            <!-- 提交选项 -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700">提交选项</h2>
+                <div class="flex items-center space-x-4">
+                    <label class="flex items-center cursor-pointer">
+                        <input v-model="keepFormData" type="checkbox" class="mr-2 w-4 h-4 text-blue-600 rounded focus:ring-blue-500">
+                        <span class="text-sm font-medium text-gray-700">提交后保留表单内容（方便添加相似资产）</span>
+                    </label>
+                </div>
+                <p class="mt-2 text-sm text-gray-500">启用此选项后，提交成功后表单内容将不会被清空，方便您快速添加相似的资产。</p>
+            </div>
+
             <!-- 提交按钮 -->
             <div class="flex justify-end space-x-4">
                 <button type="button" @click="resetForm" 
@@ -513,6 +525,7 @@ export default {
                 }
             },
             hasSubscription: true,
+            keepFormData: false,
             domainsText: '',
             submitting: false,
             successMessage: '',
@@ -1198,8 +1211,15 @@ export default {
                     }, 2000);
                 } else {
                     response = await window.axios.post('/api/assets', this.form);
-                    this.showSuccessMessage('资产创建成功！您可以继续添加新资产或返回列表。');
-                    this.resetForm();
+                    if (this.keepFormData) {
+                        // 保留表单内容，只清空名称字段以便添加新资产
+                        const originalForm = { ...this.form };
+                        this.form.name = ''; // 清空名称字段，其他字段保留
+                        this.showSuccessMessage('资产创建成功！表单内容已保留，请修改名称后继续添加。');
+                    } else {
+                        this.showSuccessMessage('资产创建成功！您可以继续添加新资产或返回列表。');
+                        this.resetForm();
+                    }
                 }
             } catch (error) {
                 if (error.response) {
