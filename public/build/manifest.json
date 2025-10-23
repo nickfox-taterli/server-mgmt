@@ -1,0 +1,38 @@
+{
+  "__plugin-vue_export-helper-Dobg5ryQ.js": {
+    "file": "assets/_plugin-vue_export-helper-Dobg5ryQ.js",
+    "name": "_plugin-vue_export-helper"
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-BpJog9ND.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-BmmN6FTY.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "imports": [
+      "__plugin-vue_export-helper-Dobg5ryQ.js"
+    ],
+    "css": [
+      "assets/app-C98IVevl.css"
+    ]
+  },
+  "resources/js/asset-create.js": {
+    "file": "assets/asset-create-DP4oalGv.js",
+    "name": "asset-create",
+    "src": "resources/js/asset-create.js",
+    "isEntry": true,
+    "imports": [
+      "__plugin-vue_export-helper-Dobg5ryQ.js"
+    ],
+    "css": [
+      "assets/asset-create-Dnx7C8D0.css"
+    ]
+  }
+}
