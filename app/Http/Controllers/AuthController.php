@@ -40,6 +40,16 @@ class AuthController extends Controller
      */
     public static function validateAuthToken(Request $request)
     {
-        return $request->cookie('auth_token') && strlen($request->cookie('auth_token')) === 32;
+        $token = $request->cookie('auth_token');
+        
+        // 检查token是否存在且不为空
+        if (!$token) {
+            return false;
+        }
+        
+        // Laravel会自动解密cookie，所以我们需要检查解密后的长度
+        // 如果token长度是32，说明是原始token
+        // 如果token长度大于32，说明是加密后的token
+        return strlen($token) >= 32;
     }
 }

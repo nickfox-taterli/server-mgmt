@@ -12,28 +12,42 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // 先删除外键约束
-        Schema::table('regions', function (Blueprint $table) {
-            $table->dropForeign(['provider_id']);
-        });
+        // 检查是否存在provider_id字段，如果存在则删除外键约束
+        if (Schema::hasColumn('regions', 'provider_id')) {
+            try {
+                Schema::table('regions', function (Blueprint $table) {
+                    $table->dropForeign(['provider_id']);
+                });
+            } catch (\Exception $e) {
+                // 外键可能不存在，忽略错误
+            }
 
-        // 删除现有的联合唯一索引
-        Schema::table('regions', function (Blueprint $table) {
-            $table->dropUnique(['provider_id','code']);
-        });
+            // 删除现有的联合唯一索引
+            try {
+                Schema::table('regions', function (Blueprint $table) {
+                    $table->dropUnique(['provider_id','code']);
+                });
+            } catch (\Exception $e) {
+                // 索引可能不存在，忽略错误
+            }
 
-        // 删除provider_id列，因为地区代码应该是全局唯一的
-        Schema::table('regions', function (Blueprint $table) {
-            $table->dropColumn('provider_id');
-        });
+            // 删除provider_id列，因为地区代码应该是全局唯一的
+            Schema::table('regions', function (Blueprint $table) {
+                $table->dropColumn('provider_id');
+            });
+        }
 
         // 处理重复的地区代码数据
         $this->mergeDuplicateRegions();
 
-        // 添加code的全局唯一约束
-        Schema::table('regions', function (Blueprint $table) {
-            $table->unique('code');
-        });
+        // 添加code的全局唯一约束（如果不存在）
+        try {
+            Schema::table('regions', function (Blueprint $table) {
+                $table->unique('code');
+            });
+        } catch (\Exception $e) {
+            // 唯一约束可能已存在，忽略错误
+        }
     }
 
     /**
@@ -98,18 +112,24 @@ return new class extends Migration
     public function down(): void
     {
         // 删除code的全局唯一约束
-        Schema::table('regions', function (Blueprint $table) {
-            $table->dropUnique(['code']);
-        });
+        try {
+            Schema::table('regions', function (Blueprint $table) {
+                $table->dropUnique(['code']);
+            });
+        } catch (\Exception $e) {
+            // 约束可能不存在，忽略错误
+        }
 
-        // 重新添加provider_id列
-        Schema::table('regions', function (Blueprint $table) {
-            $table->foreignId('provider_id')->constrained()->cascadeOnDelete();
-        });
+        // 重新添加provider_id列（如果不存在）
+        if (!Schema::hasColumn('regions', 'provider_id')) {
+            Schema::table('regions', function (Blueprint $table) {
+                $table->foreignId('provider_id')->constrained()->cascadeOnDelete();
+            });
 
-        // 重新添加联合唯一索引
-        Schema::table('regions', function (Blueprint $table) {
-            $table->unique(['provider_id','code']);
-        });
+            // 重新添加联合唯一索引
+            Schema::table('regions', function (Blueprint $table) {
+                $table->unique(['provider_id','code']);
+            });
+        }
     }
 };

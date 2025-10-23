@@ -222,6 +222,23 @@ class AssetController extends Controller
         return response()->json($prefixes);
     }
 
+    public function getFilterOptions()
+    {
+        $providers = Provider::select('id', 'name')->orderBy('name')->get();
+        $regions = Region::select('id', 'code', 'name')->orderBy('code')->get();
+        
+        return response()->json([
+            'providers' => $providers,
+            'regions' => $regions,
+            'types' => [
+                ['value' => 'server', 'label' => '服务器'],
+                ['value' => 'hosting', 'label' => '虚拟主机'],
+                ['value' => 'email', 'label' => '邮箱服务'],
+                ['value' => 'ip_blocks', 'label' => 'IP地址块']
+            ]
+        ]);
+    }
+
     public function index(Request $request)
     {
         $query = Asset::with(['provider', 'providerAccount', 'region', 'serverSpec', 'hostingSpec', 'emailSpec', 'ipAddresses' => function($query) {
@@ -246,6 +263,49 @@ class AssetController extends Controller
                       $ipQuery->where('address', 'LIKE', "%{$searchTerm}%");
                   });
             });
+        }
+
+        // 筛选功能
+        if ($request->has('type') && !empty($request->type)) {
+            $query->where('type', $request->type);
+        }
+
+        // 内存筛选（服务器类型）
+        if ($request->has('min_ram_mb') && is_numeric($request->min_ram_mb)) {
+            $query->whereHas('serverSpec', function($q) use ($request) {
+                $q->where('ram_mb', '>=', $request->min_ram_mb);
+            });
+        }
+
+        // 硬盘筛选（服务器类型）
+        if ($request->has('min_disk_gb') && is_numeric($request->min_disk_gb)) {
+            $query->whereHas('serverSpec', function($q) use ($request) {
+                $q->where('disk_gb', '>=', $request->min_disk_gb);
+            });
+        }
+
+        // 虚拟主机磁盘空间筛选
+        if ($request->has('min_hosting_disk_mb') && is_numeric($request->min_hosting_disk_mb)) {
+            $query->whereHas('hostingSpec', function($q) use ($request) {
+                $q->where('disk_mb', '>=', $request->min_hosting_disk_mb);
+            });
+        }
+
+        // 虚拟主机带宽筛选
+        if ($request->has('min_hosting_bandwidth_gb') && is_numeric($request->min_hosting_bandwidth_gb)) {
+            $query->whereHas('hostingSpec', function($q) use ($request) {
+                $q->where('bandwidth_gb', '>=', $request->min_hosting_bandwidth_gb);
+            });
+        }
+
+        // 供应商筛选
+        if ($request->has('provider_id') && !empty($request->provider_id)) {
+            $query->where('provider_id', $request->provider_id);
+        }
+
+        // 地区筛选
+        if ($request->has('region_id') && !empty($request->region_id)) {
+            $query->where('region_id', $request->region_id);
         }
 
         // 过滤已过期且续费决定为取消的资产

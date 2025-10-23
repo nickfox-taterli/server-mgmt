@@ -36,6 +36,7 @@ Route::prefix('api')->group(function () {
     Route::get('/accounts/search', [AssetController::class, 'searchAccounts']);
     Route::get('/regions/search', [AssetController::class, 'searchRegions']);
     Route::get('/panel-prefixes', [AssetController::class, 'getPanelPrefixes']);
+    Route::get('/filter-options', [AssetController::class, 'getFilterOptions']);
     Route::get('/assets', [AssetController::class, 'index']);
     Route::post('/assets', [AssetController::class, 'store']);
     Route::get('/assets/{id}', [AssetController::class, 'show']);

@@ -7,8 +7,9 @@
             </a>
         </div>
 
-        <!-- 搜索框 -->
-        <div class="mb-6">
+        <!-- 搜索和筛选区域 -->
+        <div class="mb-6 space-y-4">
+            <!-- 搜索框 -->
             <div class="relative">
                 <input 
                     v-model="searchQuery" 
@@ -27,6 +28,118 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
                     </button>
+                </div>
+            </div>
+
+            <!-- 筛选器 -->
+            <div class="bg-white p-4 rounded-lg border border-gray-200">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">筛选条件</h3>
+                    <button 
+                        @click="toggleFilters" 
+                        class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                        {{ showFilters ? '收起筛选' : '展开筛选' }}
+                        <svg class="w-4 h-4 inline ml-1" :class="{'rotate-180': showFilters}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div v-show="showFilters" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- 资产类型 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">资产类型</label>
+                        <select 
+                            v-model="filters.type" 
+                            @change="onFilterChange"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">全部类型</option>
+                            <option v-for="type in filterOptions.types" :key="type.value" :value="type.value">
+                                {{ type.label }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- 供应商 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">供应商</label>
+                        <select 
+                            v-model="filters.provider_id" 
+                            @change="onFilterChange"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">全部供应商</option>
+                            <option v-for="provider in filterOptions.providers" :key="provider.id" :value="provider.id">
+                                {{ provider.name }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- 地区 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">地区</label>
+                        <select 
+                            v-model="filters.region_id" 
+                            @change="onFilterChange"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">全部地区</option>
+                            <option v-for="region in filterOptions.regions" :key="region.id" :value="region.id">
+                                {{ region.name }} ({{ region.code }})
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- 服务器内存筛选 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">最小内存 (MB)</label>
+                        <input 
+                            v-model.number="filters.min_ram_mb" 
+                            @input="onFilterChange"
+                            type="number" 
+                            placeholder="例如: 1024"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <!-- 服务器硬盘筛选 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">最小硬盘 (GB)</label>
+                        <input 
+                            v-model.number="filters.min_disk_gb" 
+                            @input="onFilterChange"
+                            type="number" 
+                            placeholder="例如: 20"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <!-- 虚拟主机磁盘空间筛选 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">最小虚拟主机磁盘 (MB)</label>
+                        <input 
+                            v-model.number="filters.min_hosting_disk_mb" 
+                            @input="onFilterChange"
+                            type="number" 
+                            placeholder="例如: 1024"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <!-- 虚拟主机带宽筛选 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">最小虚拟主机带宽 (GB)</label>
+                        <input 
+                            v-model.number="filters.min_hosting_bandwidth_gb" 
+                            @input="onFilterChange"
+                            type="number" 
+                            placeholder="例如: 100"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <!-- 清除筛选按钮 -->
+                    <div class="flex items-end">
+                        <button 
+                            @click="clearFilters" 
+                            class="w-full px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                            清除筛选
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -299,6 +412,21 @@ export default {
             errorMessage: '',
             searchQuery: '',
             searchTimeout: null,
+            showFilters: false,
+            filterOptions: {
+                providers: [],
+                regions: [],
+                types: []
+            },
+            filters: {
+                type: '',
+                provider_id: '',
+                region_id: '',
+                min_ram_mb: null,
+                min_disk_gb: null,
+                min_hosting_disk_mb: null,
+                min_hosting_bandwidth_gb: null
+            },
             pagination: {
                 current_page: 1,
                 last_page: 1,
@@ -308,9 +436,19 @@ export default {
         }
     },
     mounted() {
+        this.loadFilterOptions();
         this.loadAssets();
     },
     methods: {
+        async loadFilterOptions() {
+            try {
+                const response = await window.axios.get('/api/filter-options');
+                this.filterOptions = response.data;
+            } catch (error) {
+                console.error('加载筛选选项失败:', error);
+            }
+        },
+
         async loadAssets(page = 1) {
             this.loading = true;
             this.errorMessage = '';
@@ -321,9 +459,17 @@ export default {
                     per_page: this.pagination.per_page
                 };
                 
+                // 添加搜索参数
                 if (this.searchQuery) {
                     params.search = this.searchQuery;
                 }
+                
+                // 添加筛选参数
+                Object.keys(this.filters).forEach(key => {
+                    if (this.filters[key] !== '' && this.filters[key] !== null && this.filters[key] !== undefined) {
+                        params[key] = this.filters[key];
+                    }
+                });
                 
                 const response = await window.axios.get('/api/assets', { params });
                 this.assets = response.data.data;
@@ -353,9 +499,33 @@ export default {
             }, 500);
         },
 
+        onFilterChange() {
+            clearTimeout(this.searchTimeout);
+            this.searchTimeout = setTimeout(() => {
+                this.loadAssets(1);
+            }, 300);
+        },
+
         clearSearch() {
             this.searchQuery = '';
             this.loadAssets(1);
+        },
+
+        clearFilters() {
+            this.filters = {
+                type: '',
+                provider_id: '',
+                region_id: '',
+                min_ram_mb: null,
+                min_disk_gb: null,
+                min_hosting_disk_mb: null,
+                min_hosting_bandwidth_gb: null
+            };
+            this.loadAssets(1);
+        },
+
+        toggleFilters() {
+            this.showFilters = !this.showFilters;
         },
 
         changePage(page) {
@@ -568,5 +738,9 @@ export default {
 <style scoped>
 .container {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.rotate-180 {
+    transform: rotate(180deg);
 }
 </style>
