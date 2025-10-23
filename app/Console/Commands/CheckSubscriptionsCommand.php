@@ -48,6 +48,24 @@ class CheckSubscriptionsCommand extends Command
 
         $this->info("找到 {$notifications->count()} 个需要通知的订阅。");
 
+        // 调试日志：记录最终筛选出的通知数据
+        \Log::debug('最终筛选的通知数据', [
+            'total_count' => $notifications->count(),
+            'expired_count' => $notifications->where('notification_type', 'expired')->count(),
+            'expiring_count' => $notifications->where('notification_type', '!=', 'expired')->count(),
+            'notifications_with_missing_assets' => $notifications->filter(function($n) { return !$n->asset; })->count(),
+            'notification_summary' => $notifications->map(function($notification) {
+                return [
+                    'subscription_id' => $notification->id,
+                    'asset_id' => $notification->asset_id,
+                    'asset_name' => $notification->asset ? $notification->asset->name : 'NULL',
+                    'asset_deleted_at' => $notification->asset ? $notification->asset->deleted_at : 'NULL',
+                    'notification_type' => $notification->notification_type,
+                    'notification_reason' => $notification->notification_reason,
+                ];
+            })->toArray(),
+        ]);
+
         // 发送邮件
         $recipient = config('subscription.notify_email', 'taterli1024@gmail.com');
         
@@ -75,8 +93,21 @@ class CheckSubscriptionsCommand extends Command
         $subscriptions = collect();
         $now = now();
 
-        // 获取所有订阅
-        Subscription::with('asset')->get()->each(function ($subscription) use ($now, &$subscriptions) {
+        // 获取所有订阅，预加载相关关系（包括软删除的资产）
+        Subscription::with(['asset' => function($query) {
+            $query->withTrashed();
+        }, 'asset.providerAccount', 'asset.provider'])->get()->each(function ($subscription) use ($now, &$subscriptions) {
+            // 调试日志：检查订阅和关联资产状态
+            \Log::debug('检查订阅', [
+                'subscription_id' => $subscription->id,
+                'asset_id' => $subscription->asset_id,
+                'asset_exists' => !is_null($subscription->asset),
+                'asset_name' => $subscription->asset ? $subscription->asset->name : 'NULL',
+                'asset_deleted_at' => $subscription->asset ? $subscription->asset->deleted_at : 'NULL',
+                'provider_account_id' => $subscription->asset ? $subscription->asset->provider_account_id : 'NULL',
+                'provider_account_exists' => $subscription->asset && !is_null($subscription->asset->providerAccount),
+                'provider_account_name' => ($subscription->asset && $subscription->asset->providerAccount) ? $subscription->asset->providerAccount->account_name : 'NULL',
+            ]);
             if (!$subscription->next_due_date) {
                 return;
             }

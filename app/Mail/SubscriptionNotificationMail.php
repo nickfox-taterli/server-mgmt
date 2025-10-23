@@ -56,6 +56,22 @@ class SubscriptionNotificationMail extends Mailable
      */
     public function content(): Content
     {
+        // 调试日志：记录邮件内容构建时的数据状态
+        \Log::debug('邮件内容构建', [
+            'total_notifications' => $this->notifications->count(),
+            'notifications_with_assets' => $this->notifications->filter(function($n) { return $n->asset; })->count(),
+            'notifications_without_assets' => $this->notifications->filter(function($n) { return !$n->asset; })->count(),
+            'notification_details' => $this->notifications->map(function($notification) {
+                return [
+                    'id' => $notification->id,
+                    'asset_id' => $notification->asset_id,
+                    'asset_exists' => !is_null($notification->asset),
+                    'asset_name' => $notification->asset ? $notification->asset->name : 'NULL',
+                    'notification_type' => $notification->notification_type,
+                ];
+            })->toArray(),
+        ]);
+
         return new Content(
             view: 'emails.subscription-notification',
             with: [

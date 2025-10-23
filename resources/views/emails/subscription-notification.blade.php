@@ -82,6 +82,17 @@
             font-weight: 600;
             color: #495057;
         }
+        .asset-name a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        .asset-name a:hover {
+            text-decoration: underline;
+        }
+        .account-name {
+            font-size: 13px;
+            color: #6c757d;
+        }
         .status-badge {
             padding: 4px 8px;
             border-radius: 4px;
@@ -152,6 +163,7 @@
                 <thead>
                     <tr>
                         <th>资产名称</th>
+                        <th>账号</th>
                         <th>价格</th>
                         <th>计费周期</th>
                         <th>到期日期</th>
@@ -162,8 +174,48 @@
                 </thead>
                 <tbody>
                     @foreach($expiredNotifications as $notification)
+                    @php
+                        // 调试日志：记录邮件模板渲染时的数据状态
+                        \Log::debug('邮件模板渲染 - 已过期订阅', [
+                            'notification_id' => $notification->id,
+                            'subscription_id' => $notification->id,
+                            'asset_id' => $notification->asset_id,
+                            'asset_object' => $notification->asset,
+                            'asset_name' => $notification->asset ? $notification->asset->name : 'NULL',
+                            'asset_deleted_at' => $notification->asset ? $notification->asset->deleted_at : 'NULL',
+                            'provider_account' => $notification->asset ? $notification->asset->providerAccount : 'NULL',
+                            'provider_account_name' => ($notification->asset && $notification->asset->providerAccount) ? $notification->asset->providerAccount->account_name : 'NULL',
+                        ]);
+                    @endphp
                     <tr>
-                        <td class="asset-name">{{ $notification->asset->name ?? '未知资产' }}</td>
+                        <td class="asset-name">
+                            @if($notification->asset && $notification->asset->name)
+                                @php
+                                    $assetUrl = '';
+                                    if ($notification->asset->type === 'hosting' && $notification->asset->hostingSpec && $notification->asset->hostingSpec->domains) {
+                                        $domains = $notification->asset->hostingSpec->domains;
+                                        if (is_array($domains) && !empty($domains)) {
+                                            $assetUrl = 'https://' . $domains[0];
+                                        } elseif (is_string($domains) && !empty($domains)) {
+                                            $assetUrl = 'https://' . $domains;
+                                        }
+                                    } elseif ($notification->asset->name && str_contains($notification->asset->name, '.')) {
+                                        $assetUrl = 'https://' . $notification->asset->name;
+                                    }
+                                @endphp
+                                @if(!empty($assetUrl))
+                                    <a href="{{ $assetUrl }}" target="_blank">{{ $notification->asset->name }}</a>
+                                @else
+                                    {{ $notification->asset->name }}
+                                @endif
+                                @if($notification->asset->deleted_at)
+                                    <span style="color: #dc3545; font-size: 12px; margin-left: 5px;">[已删除]</span>
+                                @endif
+                            @else
+                                未知资产
+                            @endif
+                        </td>
+                        <td class="account-name">{{ $notification->asset->providerAccount->account_name ?? '无账号' }}</td>
                         <td class="price">{{ $notification->formatted_price }}</td>
                         <td>{{ $notification->billing_period_description }}</td>
                         <td>{{ $notification->next_due_date ? $notification->next_due_date->format('Y-m-d') : '无' }}</td>
@@ -191,6 +243,7 @@
                 <thead>
                     <tr>
                         <th>资产名称</th>
+                        <th>账号</th>
                         <th>价格</th>
                         <th>计费周期</th>
                         <th>到期日期</th>
@@ -201,8 +254,48 @@
                 </thead>
                 <tbody>
                     @foreach($expiringNotifications as $notification)
+                    @php
+                        // 调试日志：记录邮件模板渲染时的数据状态
+                        \Log::debug('邮件模板渲染 - 即将到期订阅', [
+                            'notification_id' => $notification->id,
+                            'subscription_id' => $notification->id,
+                            'asset_id' => $notification->asset_id,
+                            'asset_object' => $notification->asset,
+                            'asset_name' => $notification->asset ? $notification->asset->name : 'NULL',
+                            'asset_deleted_at' => $notification->asset ? $notification->asset->deleted_at : 'NULL',
+                            'provider_account' => $notification->asset ? $notification->asset->providerAccount : 'NULL',
+                            'provider_account_name' => ($notification->asset && $notification->asset->providerAccount) ? $notification->asset->providerAccount->account_name : 'NULL',
+                        ]);
+                    @endphp
                     <tr>
-                        <td class="asset-name">{{ $notification->asset->name ?? '未知资产' }}</td>
+                        <td class="asset-name">
+                            @if($notification->asset && $notification->asset->name)
+                                @php
+                                    $assetUrl = '';
+                                    if ($notification->asset->type === 'hosting' && $notification->asset->hostingSpec && $notification->asset->hostingSpec->domains) {
+                                        $domains = $notification->asset->hostingSpec->domains;
+                                        if (is_array($domains) && !empty($domains)) {
+                                            $assetUrl = 'https://' . $domains[0];
+                                        } elseif (is_string($domains) && !empty($domains)) {
+                                            $assetUrl = 'https://' . $domains;
+                                        }
+                                    } elseif ($notification->asset->name && str_contains($notification->asset->name, '.')) {
+                                        $assetUrl = 'https://' . $notification->asset->name;
+                                    }
+                                @endphp
+                                @if(!empty($assetUrl))
+                                    <a href="{{ $assetUrl }}" target="_blank">{{ $notification->asset->name }}</a>
+                                @else
+                                    {{ $notification->asset->name }}
+                                @endif
+                                @if($notification->asset->deleted_at)
+                                    <span style="color: #dc3545; font-size: 12px; margin-left: 5px;">[已删除]</span>
+                                @endif
+                            @else
+                                未知资产
+                            @endif
+                        </td>
+                        <td class="account-name">{{ $notification->asset->providerAccount->account_name ?? '无账号' }}</td>
                         <td class="price">{{ $notification->formatted_price }}</td>
                         <td>{{ $notification->billing_period_description }}</td>
                         <td>{{ $notification->next_due_date ? $notification->next_due_date->format('Y-m-d') : '无' }}</td>
